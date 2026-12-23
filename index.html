@@ -1,0 +1,2794 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SPRINTA-BSD — Model Pembelajaran Coding Berbasis app.bsd.education</title>
+
+  <!-- Google Fonts: Space Grotesk, Plus Jakarta Sans, JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['"Space Grotesk"', 'sans-serif'],
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+          colors: {
+            midnight: '#040817',
+            indigoDeep: '#0b1536',
+            cyanElectric: '#00e5ff',
+            royalBlue: '#3b82f6',
+            neonViolet: '#8b5cf6',
+            emeraldGlow: '#10b981',
+          },
+        },
+      },
+    };
+  </script>
+
+  <!-- Three.js CDN for Interactive 3D Background -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+  <!-- QR Code dirender langsung dengan engine SVG ISO/IEC 18004 built-in (tanpa CDN) -->
+
+  <style>
+    /* =====================================================================
+       BASE THEME & LAYER ARCHITECTURE
+       ===================================================================== */
+    :root {
+      color-scheme: dark;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background-color: #040817;
+      color: #f8fafc;
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      overflow-x: hidden;
+    }
+
+    /* Ambient CSS Aurora Morph Blobs (GPU-accelerated) */
+    .aurora-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 18% 12%, rgba(11, 21, 54, 0.92), transparent 55%),
+        radial-gradient(circle at 82% 88%, rgba(28, 16, 66, 0.85), transparent 55%),
+        linear-gradient(160deg, #040817 0%, #070f28 50%, #050a1c 100%);
+    }
+
+    .aurora-blob {
+      position: absolute;
+      filter: blur(85px);
+      opacity: 0.42;
+      will-change: transform, border-radius;
+    }
+
+    .aurora-blob-1 {
+      width: 46vw;
+      height: 46vw;
+      min-width: 320px;
+      min-height: 320px;
+      top: -12%;
+      left: -8%;
+      background: radial-gradient(circle at 35% 35%, rgba(0, 229, 255, 0.55), rgba(59, 130, 246, 0.25) 60%, transparent 78%);
+      animation: auroraMorph1 18s ease-in-out infinite alternate;
+    }
+
+    .aurora-blob-2 {
+      width: 44vw;
+      height: 44vw;
+      min-width: 300px;
+      min-height: 300px;
+      top: 28%;
+      right: -12%;
+      background: radial-gradient(circle at 50% 50%, rgba(139, 92, 246, 0.52), rgba(236, 72, 153, 0.18) 62%, transparent 80%);
+      animation: auroraMorph2 22s ease-in-out infinite alternate;
+    }
+
+    .aurora-blob-3 {
+      width: 42vw;
+      height: 42vw;
+      min-width: 280px;
+      min-height: 280px;
+      bottom: -14%;
+      left: 24%;
+      background: radial-gradient(circle at 50% 50%, rgba(16, 185, 129, 0.36), rgba(0, 229, 255, 0.22) 58%, transparent 78%);
+      animation: auroraMorph3 25s ease-in-out infinite alternate;
+    }
+
+    @keyframes auroraMorph1 {
+      0% { transform: translate(0, 0) scale(1) rotate(0deg); border-radius: 42% 58% 65% 35% / 45% 42% 58% 55%; }
+      50% { transform: translate(5vw, 4vh) scale(1.12) rotate(22deg); border-radius: 62% 38% 44% 56% / 58% 36% 64% 42%; }
+      100% { transform: translate(-2vw, 7vh) scale(0.95) rotate(-18deg); border-radius: 48% 52% 36% 64% / 38% 62% 38% 62%; }
+    }
+
+    @keyframes auroraMorph2 {
+      0% { transform: translate(0, 0) scale(1) rotate(0deg); border-radius: 58% 42% 38% 62% / 52% 48% 52% 48%; }
+      50% { transform: translate(-6vw, -5vh) scale(1.14) rotate(-25deg); border-radius: 36% 64% 58% 42% / 44% 62% 38% 56%; }
+      100% { transform: translate(-3vw, 6vh) scale(0.94) rotate(16deg); border-radius: 52% 48% 66% 34% / 60% 40% 60% 40%; }
+    }
+
+    @keyframes auroraMorph3 {
+      0% { transform: translate(0, 0) scale(1); border-radius: 46% 54% 52% 48% / 60% 40% 60% 40%; }
+      100% { transform: translate(6vw, -6vh) scale(1.15); border-radius: 64% 36% 42% 58% / 42% 58% 42% 58%; }
+    }
+
+    /* Full-Viewport Interactive Three.js Canvas */
+    #bg-3d {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 1;
+      pointer-events: none;
+      display: block;
+    }
+
+    /* Subtle Technical Blueprint Grid Overlay */
+    .tech-grid-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+      background-image:
+        linear-gradient(rgba(148, 163, 184, 0.045) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(148, 163, 184, 0.045) 1px, transparent 1px);
+      background-size: 52px 52px;
+      mask-image: radial-gradient(ellipse at 50% 35%, rgba(0, 0, 0, 0.85) 20%, transparent 82%);
+      -webkit-mask-image: radial-gradient(ellipse at 50% 35%, rgba(0, 0, 0, 0.85) 20%, transparent 82%);
+    }
+
+    /* Main Content Layer above 3D Canvas */
+    .content-layer {
+      position: relative;
+      z-index: 10;
+    }
+
+    /* =====================================================================
+       GLASSMORPHISM SURFACES & TYPOGRAPHY EFFECTS
+       ===================================================================== */
+    .glass-nav {
+      background: rgba(6, 12, 32, 0.72);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      box-shadow: 0 14px 36px rgba(2, 6, 23, 0.45);
+    }
+
+    .glass-card {
+      background: linear-gradient(155deg, rgba(15, 23, 52, 0.72) 0%, rgba(7, 13, 33, 0.84) 100%);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      box-shadow:
+        0 20px 50px rgba(2, 6, 23, 0.55),
+        inset 0 1px 0 rgba(255, 255, 255, 0.07);
+    }
+
+    .text-shimmer {
+      background: linear-gradient(110deg, #00e5ff 0%, #60a5fa 32%, #a78bfa 62%, #34d399 84%, #00e5ff 100%);
+      background-size: 220% auto;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      animation: shimmerText 6.5s linear infinite;
+    }
+
+    @keyframes shimmerText {
+      0% { background-position: 0% center; }
+      100% { background-position: 220% center; }
+    }
+
+    .brand-icon-spin {
+      animation: slowSpin 16s linear infinite;
+    }
+
+    @keyframes slowSpin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    /* =====================================================================
+       3D INTERACTIVE TILT & ORGANIC MORPHING PHOTO FRAME
+       ===================================================================== */
+    .profile-tilt-wrapper {
+      perspective: 1100px;
+    }
+
+    .profile-tilt-card {
+      position: relative;
+      transform-style: preserve-3d;
+      transition: transform 0.22s ease-out, border-color 0.3s ease, box-shadow 0.3s ease;
+      overflow: visible;
+    }
+
+    .profile-tilt-card:hover {
+      border-color: rgba(0, 229, 255, 0.38);
+      box-shadow:
+        0 28px 65px rgba(2, 6, 23, 0.65),
+        0 0 42px rgba(0, 229, 255, 0.14);
+    }
+
+    .holo-glare {
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.3s ease;
+      background: radial-gradient(
+        circle 240px at var(--glare-x, 50%) var(--glare-y, 50%),
+        rgba(0, 229, 255, 0.16),
+        rgba(139, 92, 246, 0.08) 45%,
+        transparent 72%
+      );
+    }
+
+    .profile-tilt-card:hover .holo-glare {
+      opacity: 1;
+    }
+
+    /* Organic Morphing Neon Ring around Photo */
+    .morph-frame-outer {
+      position: relative;
+      padding: 5px;
+      border-radius: 42% 58% 54% 46% / 44% 48% 52% 56%;
+      animation: morphBlob 10s ease-in-out infinite;
+      background: linear-gradient(135deg, #00e5ff, #3b82f6, #8b5cf6, #f43f5e, #00e5ff);
+      box-shadow:
+        0 18px 42px rgba(0, 229, 255, 0.22),
+        0 0 54px rgba(139, 92, 246, 0.24);
+      isolation: isolate;
+      transition: filter 0.25s ease, transform 0.25s ease;
+    }
+
+    .morph-frame-outer:hover {
+      transform: scale(1.02);
+    }
+
+    /* Rotating Conic Neon Glow Ring */
+    .morph-frame-outer::before {
+      content: '';
+      position: absolute;
+      inset: -7px;
+      border-radius: inherit;
+      background: conic-gradient(
+        from 0deg,
+        #00e5ff,
+        #3b82f6,
+        #8b5cf6,
+        #fbbf24,
+        #ef4444,
+        #00e5ff
+      );
+      filter: blur(14px);
+      opacity: 0.58;
+      z-index: -2;
+      animation: ringSpin 10s linear infinite;
+    }
+
+    .morph-frame-outer::after {
+      content: '';
+      position: absolute;
+      inset: -2px;
+      border-radius: inherit;
+      border: 1.5px solid rgba(255, 255, 255, 0.28);
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    .morph-frame-inner {
+      width: 100%;
+      height: 100%;
+      border-radius: inherit;
+      overflow: hidden;
+      background: #0b1536;
+      border: 3px solid rgba(4, 8, 23, 0.88);
+    }
+
+    #profilePhoto {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center top;
+      display: block;
+      transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .morph-frame-outer:hover #profilePhoto {
+      transform: scale(1.04);
+    }
+
+    @keyframes morphBlob {
+      0%, 100% { border-radius: 44% 56% 52% 48% / 44% 48% 52% 56%; }
+      25% { border-radius: 56% 44% 46% 54% / 52% 42% 58% 48%; }
+      50% { border-radius: 48% 52% 60% 40% / 46% 58% 42% 54%; }
+      75% { border-radius: 54% 46% 44% 56% / 56% 46% 54% 44%; }
+    }
+
+    @keyframes ringSpin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    /* Floating Micro-Badges around Profile Photo */
+    .float-badge-1 { animation: floatBadge 5.5s ease-in-out infinite; }
+    .float-badge-2 { animation: floatBadge 6.4s ease-in-out infinite 1.1s; }
+    .float-badge-3 { animation: floatBadge 5.9s ease-in-out infinite 2.0s; }
+
+    @keyframes floatBadge {
+      0%, 100% { transform: translateY(0px) translateZ(26px); }
+      50% { transform: translateY(-8px) translateZ(26px); }
+    }
+
+    /* =====================================================================
+       MORPHING TAB SWITCHER & PANEL TRANSITIONS
+       ===================================================================== */
+    #morph-tab-indicator {
+      position: absolute;
+      top: 6px;
+      bottom: 6px;
+      left: 6px;
+      border-radius: 0.85rem;
+      background: linear-gradient(135deg, rgba(0, 229, 255, 0.24), rgba(139, 92, 246, 0.32));
+      border: 1px solid rgba(0, 229, 255, 0.45);
+      box-shadow: 0 0 22px rgba(0, 229, 255, 0.18);
+      transition: transform 0.42s cubic-bezier(0.34, 1.35, 0.64, 1), width 0.38s cubic-bezier(0.34, 1.35, 0.64, 1);
+      pointer-events: none;
+    }
+
+    .morph-panel {
+      display: none;
+      opacity: 0;
+      transform: translateY(14px) scale(0.985);
+      clip-path: inset(0 0 12% 0 round 16px);
+      transition: opacity 0.45s ease, transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), clip-path 0.45s ease;
+    }
+
+    .morph-panel.active {
+      display: block;
+      animation: panelMorphIn 0.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes panelMorphIn {
+      0% {
+        opacity: 0;
+        transform: translateY(16px) scale(0.98);
+        clip-path: inset(0 0 10% 0 round 18px);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+        clip-path: inset(0 0 0% 0 round 18px);
+      }
+    }
+
+    #tab-bg-morph-path {
+      transition: d 0.7s cubic-bezier(0.34, 1.25, 0.64, 1);
+    }
+
+    /* =====================================================================
+       4 PILLARS COMPUTATIONAL THINKING 3D CARDS
+       ===================================================================== */
+    .ct-card {
+      position: relative;
+      transform-style: preserve-3d;
+      transition: transform 0.24s ease-out, border-color 0.3s ease, box-shadow 0.3s ease;
+      cursor: pointer;
+    }
+
+    .ct-card:hover {
+      border-color: rgba(0, 229, 255, 0.45);
+      box-shadow:
+        0 22px 48px rgba(2, 6, 23, 0.65),
+        0 0 32px rgba(0, 229, 255, 0.14);
+    }
+
+    /* =====================================================================
+       QR CODE HIGHLIGHT & PRECISION 1:1 SQUARE FRAME
+       ===================================================================== */
+    .qr-pulse-ring {
+      position: absolute;
+      inset: -12px;
+      border-radius: 22px;
+      border: 1px solid rgba(0, 229, 255, 0.35);
+      animation: qrPulse 3.4s ease-out infinite;
+      pointer-events: none;
+    }
+
+    .qr-pulse-ring-2 {
+      animation-delay: 1.7s;
+      border-color: rgba(139, 92, 246, 0.32);
+    }
+
+    @keyframes qrPulse {
+      0% { transform: scale(0.97); opacity: 0.75; }
+      100% { transform: scale(1.08); opacity: 0; }
+    }
+
+    .qr-outer-frame {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      border-radius: 18px;
+      background: linear-gradient(145deg, rgba(0, 229, 255, 0.14), rgba(139, 92, 246, 0.16));
+      border: 1px solid rgba(0, 229, 255, 0.38);
+      box-shadow: 0 0 40px rgba(0, 229, 255, 0.18);
+    }
+
+    .qr-corner {
+      position: absolute;
+      width: 18px;
+      height: 18px;
+      pointer-events: none;
+    }
+    .qr-corner-tl { top: 6px; left: 6px; border-top: 2.5px solid #00e5ff; border-left: 2.5px solid #00e5ff; border-top-left-radius: 4px; }
+    .qr-corner-tr { top: 6px; right: 6px; border-top: 2.5px solid #00e5ff; border-right: 2.5px solid #00e5ff; border-top-right-radius: 4px; }
+    .qr-corner-bl { bottom: 6px; left: 6px; border-bottom: 2.5px solid #8b5cf6; border-left: 2.5px solid #8b5cf6; border-bottom-left-radius: 4px; }
+    .qr-corner-br { bottom: 6px; right: 6px; border-bottom: 2.5px solid #8b5cf6; border-right: 2.5px solid #8b5cf6; border-bottom-right-radius: 4px; }
+
+    /* Strict 1:1 square white quiet-zone container */
+    .qr-white-square {
+      width: 236px;
+      height: 236px;
+      aspect-ratio: 1 / 1;
+      background: #ffffff;
+      padding: 8px;
+      border-radius: 10px;
+      box-sizing: border-box;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 12px 30px rgba(2, 6, 23, 0.45);
+    }
+
+    /* Strict 1:1 square QR code target without distortion */
+    #qrcode-container {
+      width: 100%;
+      height: 100%;
+      aspect-ratio: 1 / 1;
+      background: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    #qrcode-container svg,
+    #qrcode-container canvas,
+    #qrcode-container img {
+      width: 100% !important;
+      height: 100% !important;
+      max-width: 100%;
+      max-height: 100%;
+      display: block;
+      aspect-ratio: 1 / 1;
+      object-fit: contain;
+      shape-rendering: crispEdges;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+
+    /* =====================================================================
+       SCROLL REVEAL ANIMATION & MODAL MORPH
+       ===================================================================== */
+    .reveal-on-scroll {
+      opacity: 0;
+      transform: translateY(24px);
+      transition: opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1), transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .reveal-on-scroll.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .modal-backdrop {
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s ease;
+    }
+    .modal-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .modal-card {
+      transform: scale(0.9) translateY(20px);
+      transition: transform 0.35s cubic-bezier(0.34, 1.4, 0.64, 1);
+    }
+    .modal-backdrop.open .modal-card {
+      transform: scale(1) translateY(0);
+    }
+
+    /* =====================================================================
+       CALM / REDUCED MOTION MODE
+       ===================================================================== */
+    body.calm-mode .aurora-blob,
+    body.calm-mode .morph-frame-outer,
+    body.calm-mode .morph-frame-outer::before,
+    body.calm-mode .morph-frame-outer::after,
+    body.calm-mode .float-badge-1,
+    body.calm-mode .float-badge-2,
+    body.calm-mode .float-badge-3,
+    body.calm-mode .brand-icon-spin,
+    body.calm-mode .qr-pulse-ring {
+      animation-play-state: paused !important;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .aurora-blob,
+      .morph-frame-outer,
+      .morph-frame-outer::before,
+      .morph-frame-outer::after,
+      .float-badge-1,
+      .float-badge-2,
+      .float-badge-3,
+      .brand-icon-spin,
+      .qr-pulse-ring,
+      .text-shimmer {
+        animation: none !important;
+      }
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar { width: 9px; }
+    ::-webkit-scrollbar-track { background: #040817; }
+    ::-webkit-scrollbar-thumb {
+      background: linear-gradient(180deg, #00e5ff, #8b5cf6);
+      border-radius: 9999px;
+    }
+  </style>
+
+  <!-- Global photo handlers defined in <head> so they exist before <img> fires onload/onerror -->
+  <script>
+    window.__PHOTO_NEEDS_FALLBACK__ = false;
+
+    window.showPhotoFallbackUI = function () {
+      var img = document.getElementById('profilePhoto');
+      var placeholder = document.getElementById('photo-fallback-placeholder');
+      var badge = document.getElementById('photo-fallback-badge');
+
+      if (img) {
+        img.style.display = 'none';
+        img.classList.add('hidden');
+      }
+      if (placeholder) {
+        placeholder.classList.remove('hidden');
+        placeholder.classList.add('flex');
+      }
+      if (badge) {
+        badge.classList.remove('hidden');
+      }
+    };
+
+    window.handlePhotoLoaded = function (img) {
+      if (!img || img.naturalWidth === 0) return;
+      window.__PHOTO_NEEDS_FALLBACK__ = false;
+
+      var placeholder = document.getElementById('photo-fallback-placeholder');
+      var badge = document.getElementById('photo-fallback-badge');
+
+      img.style.display = 'block';
+      img.classList.remove('hidden');
+      if (placeholder) {
+        placeholder.classList.remove('flex');
+        placeholder.classList.add('hidden');
+      }
+      if (badge) {
+        badge.classList.add('hidden');
+      }
+    };
+
+    window.handlePhotoFallback = function (img) {
+      if (!img) return;
+
+      var isCustom = img.dataset.fallbackStage === 'custom';
+      var isBlobEnv = window.location && window.location.protocol === 'blob:';
+
+      // Retry alternate local filename once outside blob: preview sandboxes
+      if (!isCustom && !isBlobEnv && img.dataset.triedAlt !== '1') {
+        img.dataset.triedAlt = '1';
+        img.src = 'foto ijasahku.jpg';
+        return;
+      }
+
+      if (isCustom && typeof window.showToast === 'function') {
+        window.showToast('Format foto tidak dapat dibaca. Pilih file gambar lain.', 'error');
+      }
+
+      img.dataset.fallbackStage = 'fallback';
+      window.__PHOTO_NEEDS_FALLBACK__ = true;
+      window.showPhotoFallbackUI();
+    };
+  </script>
+</head>
+<body class="selection:bg-cyan-400/30 selection:text-cyan-100">
+
+  <!-- Ambient CSS Aurora Morph Background -->
+  <div class="aurora-layer" aria-hidden="true">
+    <div class="aurora-blob aurora-blob-1"></div>
+    <div class="aurora-blob aurora-blob-2"></div>
+    <div class="aurora-blob aurora-blob-3"></div>
+  </div>
+
+  <!-- Full-Viewport Interactive Three.js 3D Background Canvas -->
+  <canvas id="bg-3d" aria-hidden="true"></canvas>
+
+  <!-- Subtle Technical Grid Overlay -->
+  <div class="tech-grid-overlay" aria-hidden="true"></div>
+
+  <!-- =======================================================================
+       FLOATING GLASS NAVBAR
+       ======================================================================= -->
+  <header class="fixed top-0 inset-x-0 z-40 px-3 sm:px-6 pt-3 sm:pt-4">
+    <nav class="max-w-7xl mx-auto glass-nav rounded-2xl px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
+      <!-- Brand Emblem -->
+      <a href="#beranda" class="flex items-center gap-3 group shrink-0">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-400/20 via-blue-500/25 to-violet-500/30 border border-cyan-400/40 flex items-center justify-center shadow-lg shadow-cyan-500/15">
+          <svg class="w-6 h-6 text-cyan-300 brand-icon-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="12 2 21 7 21 17 12 22 3 17 3 7 12 2"></polygon>
+            <polyline points="8.5 10 6.5 12 8.5 14"></polyline>
+            <polyline points="15.5 10 17.5 12 15.5 14"></polyline>
+            <line x1="13" y1="9" x2="11" y2="15"></line>
+          </svg>
+        </div>
+        <div class="leading-tight">
+          <span class="font-display font-bold text-base sm:text-lg tracking-wide text-white group-hover:text-cyan-300 transition-colors">
+            SPRINTA-BSD
+          </span>
+          <span class="block text-[11px] font-mono text-cyan-300/80">app.bsd.education</span>
+        </div>
+      </a>
+
+      <!-- Desktop Navigation Links -->
+      <div class="hidden lg:flex items-center gap-1 text-sm font-medium text-slate-300">
+        <a href="#beranda" class="px-3.5 py-2 rounded-xl hover:text-white hover:bg-white/5 transition">Beranda</a>
+        <a href="#tentang-model" class="px-3.5 py-2 rounded-xl hover:text-white hover:bg-white/5 transition">Tentang Model</a>
+        <a href="#computational-thinking" class="px-3.5 py-2 rounded-xl hover:text-white hover:bg-white/5 transition">Computational Thinking</a>
+        <a href="#akses-qr" class="px-3.5 py-2 rounded-xl hover:text-white hover:bg-white/5 transition">Akses &amp; QR Code</a>
+      </div>
+
+      <!-- Right Controls: Animation Toggle + Primary Action + Mobile Menu Button -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <!-- Toggle 3D / Animation Mode -->
+        <button
+          id="toggle-motion-btn"
+          type="button"
+          class="inline-flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold bg-slate-900/70 border border-slate-700/80 text-slate-200 hover:border-cyan-400/60 hover:text-cyan-200 transition cursor-pointer"
+          title="Ubah intensitas animasi 3D & morph"
+          aria-pressed="false"
+        >
+          <span id="motion-dot" class="w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]"></span>
+          <span id="motion-label" class="hidden sm:inline">3D: Intens</span>
+          <span id="motion-label-sm" class="sm:hidden">3D</span>
+        </button>
+
+        <!-- Primary Portal Button -->
+        <a
+          href="https://amyleeawijaya.github.io/SPRINTA-BSD/"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="hidden sm:inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-950 bg-gradient-to-r from-cyan-400 via-sky-400 to-violet-400 hover:brightness-110 shadow-lg shadow-cyan-500/25 transition active:scale-95"
+        >
+          <span>Kunjungi Portal</span>
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H5.25A2.25 2.25 0 003 8.25v10.5A2.25 2.25 0 005.25 21h10.5A2.25 2.25 0 0018 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25" />
+          </svg>
+        </a>
+
+        <!-- Mobile Menu Toggle -->
+        <button
+          id="mobile-menu-btn"
+          type="button"
+          class="lg:hidden p-2.5 rounded-xl bg-white/5 border border-white/10 text-slate-200 hover:text-cyan-300 transition cursor-pointer"
+          aria-label="Buka menu navigasi"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" />
+          </svg>
+        </button>
+      </div>
+    </nav>
+
+    <!-- Mobile Dropdown Menu -->
+    <div id="mobile-menu" class="hidden lg:hidden max-w-7xl mx-auto mt-2 glass-nav rounded-2xl p-4 space-y-1.5">
+      <a href="#beranda" class="mobile-nav-link block px-4 py-3 rounded-xl text-sm font-medium text-slate-200 hover:bg-white/10">Beranda</a>
+      <a href="#tentang-model" class="mobile-nav-link block px-4 py-3 rounded-xl text-sm font-medium text-slate-200 hover:bg-white/10">Tentang Model</a>
+      <a href="#computational-thinking" class="mobile-nav-link block px-4 py-3 rounded-xl text-sm font-medium text-slate-200 hover:bg-white/10">Computational Thinking</a>
+      <a href="#akses-qr" class="mobile-nav-link block px-4 py-3 rounded-xl text-sm font-medium text-slate-200 hover:bg-white/10">Akses &amp; QR Code</a>
+      <div class="pt-2 border-t border-white/10">
+        <a
+          href="https://amyleeawijaya.github.io/SPRINTA-BSD/"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="flex items-center justify-center gap-2 w-full px-4 py-3 rounded-xl text-sm font-semibold text-slate-950 bg-gradient-to-r from-cyan-400 via-sky-400 to-violet-400"
+        >
+          <span>Kunjungi Portal SPRINTA-BSD</span>
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H5.25A2.25 2.25 0 003 8.25v10.5A2.25 2.25 0 005.25 21h10.5A2.25 2.25 0 0018 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25" />
+          </svg>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- =======================================================================
+       MAIN CONTENT LAYER
+       ======================================================================= -->
+  <main class="content-layer">
+
+    <!-- =====================================================================
+         SECTION 1: HERO SECTION (SPLIT LAYOUT RESPONSIF)
+         ===================================================================== -->
+    <section id="beranda" class="relative min-h-screen flex items-center pt-28 pb-16 sm:pt-32 sm:pb-20 px-4 sm:px-6 lg:px-8">
+      <div class="max-w-7xl mx-auto w-full grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+
+        <!-- Left Column: Title, Subtitle, CTAs -->
+        <div class="lg:col-span-7 space-y-6 text-left">
+          <!-- Pill Badge -->
+          <div class="inline-flex flex-wrap items-center gap-2 px-4 py-2 rounded-full bg-cyan-500/10 border border-cyan-400/30 text-cyan-200 text-xs sm:text-sm font-medium shadow-lg shadow-cyan-500/10">
+            <span class="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></span>
+            <span>Model Pembelajaran Coding</span>
+            <span class="text-slate-500">&bull;</span>
+            <span>SMA</span>
+            <span class="text-slate-500">&bull;</span>
+            <span class="font-mono text-violet-300">app.bsd.education</span>
+          </div>
+
+          <!-- Exact Mandatory Hero Title -->
+          <h1 class="font-display font-bold text-2xl sm:text-3xl md:text-4xl xl:text-[2.6rem] leading-[1.2] tracking-tight text-white">
+            PENGEMBANGAN MODEL PEMBELAJARAN CODING
+            <span class="text-shimmer">SPRINTA-BSD</span>
+            BERBASIS PLATFORM
+            <span class="text-cyan-300">APP.BSD.EDUCATION</span>
+            UNTUK MENINGKATKAN
+            <span class="text-shimmer">COMPUTATIONAL THINKING</span>
+            MURID SEKOLAH MENENGAH ATAS (SMA)
+          </h1>
+
+          <!-- Short Subtitle -->
+          <p class="text-slate-300 text-base sm:text-lg leading-relaxed max-w-2xl">
+            Inovasi model pembelajaran coding interaktif untuk jenjang Sekolah Menengah Atas (SMA) yang mengintegrasikan platform
+            <span class="font-mono text-cyan-300 bg-cyan-500/10 px-2 py-0.5 rounded-md border border-cyan-400/20">app.bsd.education</span>
+            guna melatih keterampilan berpikir komputasional (<em>Computational Thinking</em>) secara sistematis, kreatif, dan kontekstual.
+          </p>
+
+          <!-- Action Buttons -->
+          <div class="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-3.5 pt-2">
+            <a
+              href="#akses-qr"
+              class="inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-2xl font-semibold text-sm sm:text-base text-slate-950 bg-gradient-to-r from-cyan-400 via-sky-400 to-violet-400 hover:brightness-110 shadow-xl shadow-cyan-500/25 transition active:scale-[0.98]"
+            >
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 4.875c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5A1.125 1.125 0 013.75 9.375v-4.5zM3.75 14.625c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5a1.125 1.125 0 01-1.125-1.125v-4.5zM13.5 4.875c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5A1.125 1.125 0 0113.5 9.375v-4.5z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 14.625h2.25v2.25h-2.25v-2.25zM17.625 14.625h2.25v2.25h-2.25v-2.25zM13.5 18.75h2.25V21h-2.25v-2.25zM17.625 18.75h2.25V21h-2.25v-2.25z" />
+              </svg>
+              <span>Scan QR / Akses Model</span>
+            </a>
+
+            <a
+              href="https://amyleeawijaya.github.io/SPRINTA-BSD/"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-2xl font-semibold text-sm sm:text-base text-white glass-card hover:border-cyan-400/50 hover:bg-cyan-500/10 transition active:scale-[0.98]"
+            >
+              <span>Buka SPRINTA-BSD</span>
+              <svg class="w-4 h-4 text-cyan-300" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H5.25A2.25 2.25 0 003 8.25v10.5A2.25 2.25 0 005.25 21h10.5A2.25 2.25 0 0018 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25" />
+              </svg>
+            </a>
+          </div>
+
+          <!-- Highlight Focus Chips -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-4">
+            <div class="glass-card rounded-2xl px-4 py-3 flex items-center gap-3">
+              <div class="w-9 h-9 rounded-xl bg-cyan-500/15 border border-cyan-400/30 flex items-center justify-center text-cyan-300 shrink-0">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M17.25 6.75L22.5 12l-5.25 5.25m-10.5 0L1.5 12l5.25-5.25m7.5-3l-4.5 16.5" />
+                </svg>
+              </div>
+              <div>
+                <p class="text-xs text-slate-400">Fokus Media</p>
+                <p class="text-sm font-semibold text-white">Coding Interaktif</p>
+              </div>
+            </div>
+
+            <div class="glass-card rounded-2xl px-4 py-3 flex items-center gap-3">
+              <div class="w-9 h-9 rounded-xl bg-violet-500/15 border border-violet-400/30 flex items-center justify-center text-violet-300 shrink-0">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4.26 10.147a60.436 60.436 0 00-.491 6.347A48.627 48.627 0 0112 20.904a48.627 48.627 0 018.232-4.41 60.46 60.46 0 00-.491-6.347m-15.482 0a50.57 50.57 0 00-2.658-.813A59.905 59.905 0 0112 3.493a59.902 59.902 0 0110.399 5.84c-.896.248-1.783.52-2.658.814m-15.482 0A50.697 50.697 0 0112 13.489a50.702 50.702 0 017.74-3.342" />
+                </svg>
+              </div>
+              <div>
+                <p class="text-xs text-slate-400">Sasaran Jenjang</p>
+                <p class="text-sm font-semibold text-white">Murid SMA</p>
+              </div>
+            </div>
+
+            <div class="glass-card rounded-2xl px-4 py-3 flex items-center gap-3">
+              <div class="w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-400/30 flex items-center justify-center text-emerald-300 shrink-0">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09z" />
+                </svg>
+              </div>
+              <div>
+                <p class="text-xs text-slate-400">Capaian Utama</p>
+                <p class="text-sm font-semibold text-white">Berpikir Komputasional</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Column: 3D Interactive Tilt Glassmorphism Profile Card with Morphing Photo Frame -->
+        <div class="lg:col-span-5 flex flex-col items-center">
+          <div class="profile-tilt-wrapper w-full max-w-md relative">
+            <div
+              id="profile-tilt-card"
+              class="profile-tilt-card glass-card rounded-[2rem] p-6 sm:p-8 flex flex-col items-center text-center relative"
+            >
+              <!-- Holographic Cursor Glare -->
+              <div class="holo-glare" aria-hidden="true"></div>
+
+              <!-- Subtle Corner Decorative Circuit Accents -->
+              <div class="absolute top-4 left-4 w-7 h-7 border-t-2 border-l-2 border-cyan-400/40 rounded-tl-xl pointer-events-none"></div>
+              <div class="absolute bottom-4 right-4 w-7 h-7 border-b-2 border-r-2 border-violet-400/40 rounded-br-xl pointer-events-none"></div>
+
+              <!-- Floating Micro Badges around Photo -->
+              <div class="hidden sm:flex float-badge-1 absolute top-7 -left-4 z-20 items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-950/90 border border-cyan-400/45 shadow-lg shadow-cyan-500/20 text-[11px] font-mono text-cyan-200">
+                <span class="w-1.5 h-1.5 rounded-full bg-cyan-400"></span>
+                app.bsd.education
+              </div>
+
+              <div class="hidden sm:flex float-badge-2 absolute top-24 -right-4 z-20 items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-950/90 border border-violet-400/45 shadow-lg shadow-violet-500/20 text-[11px] font-semibold text-violet-200">
+                <span class="w-1.5 h-1.5 rounded-full bg-violet-400"></span>
+                Coding SMA
+              </div>
+
+              <div class="hidden sm:flex float-badge-3 absolute bottom-32 -left-3 z-20 items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-950/90 border border-emerald-400/45 shadow-lg shadow-emerald-500/20 text-[11px] font-semibold text-emerald-200">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                Computational Thinking
+              </div>
+
+              <!-- Organic Morphing 3D Frame for Attached Photo -->
+              <div class="relative my-3 sm:my-4">
+                <div
+                  id="photo-drop-zone"
+                  class="morph-frame-outer w-56 h-64 sm:w-64 sm:h-72 mx-auto cursor-pointer"
+                  title="Foto Pengembang / Peneliti — klik atau seret gambar untuk mengganti foto"
+                >
+                  <div class="morph-frame-inner relative">
+                    <img
+                      id="profilePhoto"
+                      src="foto ijasahku_2.jpg"
+                      alt="Foto Pengembang / Peneliti Universitas Adi Buana"
+                      loading="eager"
+                      onload="handlePhotoLoaded(this)"
+                      onerror="handlePhotoFallback(this)"
+                    />
+                    <!-- Clean inline SVG fallback shown when local photo file is unavailable -->
+                    <div
+                      id="photo-fallback-placeholder"
+                      class="hidden w-full h-full flex-col items-center justify-center p-5 pb-12 text-center bg-gradient-to-br from-[#0b1f4d] via-[#10255a] to-[#1e1b4b] select-none"
+                    >
+                      <div class="w-20 h-20 rounded-full bg-cyan-500/15 border border-cyan-400/35 flex items-center justify-center mb-3 shadow-lg shadow-cyan-500/10">
+                        <svg class="w-11 h-11 text-cyan-200/90" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24" aria-hidden="true">
+                          <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" />
+                        </svg>
+                      </div>
+                      <p class="font-display font-semibold text-sm text-white leading-snug">
+                        Universitas Adi Buana
+                      </p>
+                      <p class="text-[11px] text-slate-300/80 mt-1 max-w-[160px] leading-relaxed">
+                        Pratinjau foto lokal belum dimuat
+                      </p>
+                    </div>
+                    <!-- Interactive prompt pill shown ONLY if local file cannot be loaded in preview -->
+                    <div
+                      id="photo-fallback-badge"
+                      class="hidden absolute inset-x-3 bottom-4 z-10 px-3 py-1.5 rounded-full bg-slate-950/85 border border-cyan-400/50 text-[11px] font-semibold text-cyan-200 shadow-lg backdrop-blur-md text-center"
+                    >
+                      Klik untuk Muat Foto
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Profile Identity Badge (Institutional Affiliation from Photo) -->
+              <div class="mt-3 space-y-2 w-full">
+                <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-blue-500/15 border border-blue-400/35 text-blue-200 text-xs font-semibold tracking-wide">
+                  <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+                  <span>Universitas Adi Buana</span>
+                </div>
+                <p class="font-display font-semibold text-base sm:text-lg text-white">
+                  Pengembang / Peneliti Model
+                </p>
+                <p class="text-xs text-slate-400 leading-relaxed max-w-xs mx-auto">
+                  Model Pembelajaran Coding <span class="text-cyan-300 font-medium">SPRINTA-BSD</span> Berbasis Platform <span class="font-mono text-slate-300">app.bsd.education</span>
+                </p>
+              </div>
+
+              <!-- Mobile Micro-Badges Row -->
+              <div class="flex sm:hidden flex-wrap justify-center gap-1.5 mt-4">
+                <span class="px-2.5 py-1 rounded-full bg-cyan-500/10 border border-cyan-400/30 text-[10px] font-mono text-cyan-200">app.bsd.education</span>
+                <span class="px-2.5 py-1 rounded-full bg-violet-500/10 border border-violet-400/30 text-[10px] font-medium text-violet-200">Coding SMA</span>
+                <span class="px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-400/30 text-[10px] font-medium text-emerald-200">CT</span>
+              </div>
+
+              <!-- Discreet Local Photo Reload / Replace Control -->
+              <div class="mt-5 pt-4 border-t border-white/10 w-full flex items-center justify-center">
+                <input id="photo-upload-input" type="file" accept="image/*" class="hidden" />
+                <label
+                  for="photo-upload-input"
+                  class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-medium text-slate-300 bg-white/5 hover:bg-cyan-500/15 hover:text-cyan-200 border border-white/10 hover:border-cyan-400/40 transition cursor-pointer"
+                >
+                  <svg class="w-4 h-4 text-cyan-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6.827 6.175A2.31 2.31 0 015.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 00-1.134-.175 2.31 2.31 0 01-1.64-1.055l-.822-1.316a2.192 2.192 0 00-1.736-1.039 48.774 48.774 0 00-5.232 0 2.192 2.192 0 00-1.736 1.039l-.821 1.316z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 12.75a4.5 4.5 0 11-9 0 4.5 4.5 0 019 0z" />
+                  </svg>
+                  <span>Ganti Foto</span>
+                </label>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Morphing SVG Wave Divider -->
+    <div class="w-full overflow-hidden leading-none pointer-events-none opacity-40" aria-hidden="true">
+      <svg class="w-full h-12 sm:h-16" viewBox="0 0 1440 120" preserveAspectRatio="none">
+        <defs>
+          <linearGradient id="waveGrad1" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#00e5ff" stop-opacity="0.35" />
+            <stop offset="50%" stop-color="#8b5cf6" stop-opacity="0.4" />
+            <stop offset="100%" stop-color="#10b981" stop-opacity="0.35" />
+          </linearGradient>
+        </defs>
+        <path fill="none" stroke="url(#waveGrad1)" stroke-width="2" d="M0,64 C240,120 480,8 720,64 C960,120 1200,16 1440,64" />
+      </svg>
+    </div>
+
+    <!-- =====================================================================
+         SECTION 2: INTERACTIVE MORPHING SHOWCASE — MENGENAL MODEL & PLATFORM
+         ===================================================================== -->
+    <section id="tentang-model" class="py-16 sm:py-24 px-4 sm:px-6 lg:px-8 reveal-on-scroll">
+      <div class="max-w-7xl mx-auto">
+        <!-- Section Header -->
+        <div class="text-center max-w-3xl mx-auto space-y-3 mb-10 sm:mb-12">
+          <span class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-violet-500/15 border border-violet-400/35 text-violet-200 text-xs font-mono uppercase tracking-wider">
+            Morphing Interactive Overview
+          </span>
+          <h2 class="font-display font-bold text-2xl sm:text-4xl text-white">
+            Mengenal Model <span class="text-shimmer">SPRINTA-BSD</span> &amp; Platform
+          </h2>
+          <p class="text-slate-300 text-sm sm:text-base leading-relaxed">
+            Jelajahi landasan konseptual model pembelajaran coding, integrasi platform web interaktif, serta kerangka alur belajar umum bagi murid Sekolah Menengah Atas.
+          </p>
+        </div>
+
+        <!-- Morphing Tab Switcher Bar -->
+        <div class="flex justify-center mb-8">
+          <div
+            id="morph-tab-bar"
+            role="tablist"
+            aria-label="Tab informasi model SPRINTA-BSD"
+            class="relative inline-flex flex-col sm:flex-row items-stretch sm:items-center gap-1.5 p-1.5 rounded-2xl glass-card w-full sm:w-auto"
+          >
+            <!-- Animated Sliding Pill Indicator (visible on sm+) -->
+            <div id="morph-tab-indicator" class="hidden sm:block" aria-hidden="true"></div>
+
+            <button
+              type="button"
+              role="tab"
+              aria-selected="true"
+              data-tab="tab-model"
+              class="morph-tab-btn relative z-10 px-5 py-3 rounded-xl text-xs sm:text-sm font-semibold text-white transition cursor-pointer"
+            >
+              1. Model SPRINTA-BSD
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected="false"
+              data-tab="tab-platform"
+              class="morph-tab-btn relative z-10 px-5 py-3 rounded-xl text-xs sm:text-sm font-semibold text-slate-300 hover:text-white transition cursor-pointer"
+            >
+              2. Platform app.bsd.education
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected="false"
+              data-tab="tab-alur"
+              class="morph-tab-btn relative z-10 px-5 py-3 rounded-xl text-xs sm:text-sm font-semibold text-slate-300 hover:text-white transition cursor-pointer"
+            >
+              3. Alur Belajar Umum
+            </button>
+          </div>
+        </div>
+
+        <!-- Morphing Content Card with Dynamic Morphing SVG Blob Backdrop -->
+        <div class="relative glass-card rounded-[2rem] p-6 sm:p-10 overflow-hidden">
+          <!-- Decorative Animated Morphing SVG Shape -->
+          <svg
+            class="absolute -right-24 -top-24 w-96 h-96 opacity-20 pointer-events-none"
+            viewBox="-100 -100 200 200"
+            aria-hidden="true"
+          >
+            <defs>
+              <linearGradient id="tabBlobGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#00e5ff" />
+                <stop offset="100%" stop-color="#8b5cf6" />
+              </linearGradient>
+            </defs>
+            <path
+              id="tab-bg-morph-path"
+              fill="url(#tabBlobGrad)"
+              d="M44.7,-64.2C57.6,-55.4,67.6,-42.1,73.1,-27.2C78.7,-12.2,79.9,4.4,74.8,19.1C69.7,33.7,58.4,46.4,44.8,56.5C31.2,66.6,15.6,74.1,-0.9,75.4C-17.4,76.6,-34.8,71.6,-48.6,61.6C-62.4,51.6,-72.6,36.6,-76.8,20.2C-81,3.8,-79.3,-13.9,-71.3,-28.9C-63.3,-43.9,-49.1,-56.1,-34.2,-64.2C-19.3,-72.3,-3.8,-76.3,11.1,-73.7C26,-71.1,31.8,-73,44.7,-64.2Z"
+            />
+          </svg>
+
+          <!-- TAB 1: MODEL SPRINTA-BSD -->
+          <div id="tab-model" class="morph-panel active relative z-10">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+              <div class="lg:col-span-7 space-y-4">
+                <span class="inline-block px-3 py-1 rounded-lg bg-cyan-500/15 border border-cyan-400/30 text-cyan-300 text-xs font-mono">
+                  KONSEP PENGEMBANGAN
+                </span>
+                <h3 class="font-display font-bold text-2xl sm:text-3xl text-white">
+                  Model Pembelajaran Coding SPRINTA-BSD untuk Murid SMA
+                </h3>
+                <p class="text-slate-300 text-sm sm:text-base leading-relaxed">
+                  <strong>SPRINTA-BSD</strong> dikembangkan sebagai model pembelajaran coding terstruktur yang dirancang khusus untuk menjawab tantangan literasi digital di tingkat Sekolah Menengah Atas (SMA). Pendekatan ini mengarahkan murid agar tidak hanya menulis sintaks kode, melainkan memahami logika pemecahan masalah di balik setiap proyek digital.
+                </p>
+                <p class="text-slate-300 text-sm sm:text-base leading-relaxed">
+                  Melalui integrasi kegiatan terarah dan eksperimen nyata di ruang kelas maupun mandiri, murid dilatih mengembangkan kemampuan <em>Computational Thinking</em> secara bertahap dan bermakna.
+                </p>
+              </div>
+              <div class="lg:col-span-5 grid grid-cols-1 gap-3.5">
+                <div class="p-4 rounded-2xl bg-slate-950/65 border border-cyan-400/20 flex items-start gap-3.5">
+                  <div class="w-10 h-10 rounded-xl bg-cyan-500/15 text-cyan-300 flex items-center justify-center shrink-0 font-mono font-bold">01</div>
+                  <div>
+                    <h4 class="font-display font-semibold text-white text-sm sm:text-base">Berpusat pada Murid</h4>
+                    <p class="text-xs sm:text-sm text-slate-400 mt-0.5">Mendorong eksplorasi aktif dan kemandirian berpikir melalui tantangan pemrograman kontekstual.</p>
+                  </div>
+                </div>
+                <div class="p-4 rounded-2xl bg-slate-950/65 border border-violet-400/20 flex items-start gap-3.5">
+                  <div class="w-10 h-10 rounded-xl bg-violet-500/15 text-violet-300 flex items-center justify-center shrink-0 font-mono font-bold">02</div>
+                  <div>
+                    <h4 class="font-display font-semibold text-white text-sm sm:text-base">Terstruktur &amp; Aplikatif</h4>
+                    <p class="text-xs sm:text-sm text-slate-400 mt-0.5">Menghubungkan konsep logika komputasi dengan pembuatan karya web dan aplikasi mini nyata.</p>
+                  </div>
+                </div>
+                <div class="p-4 rounded-2xl bg-slate-950/65 border border-emerald-400/20 flex items-start gap-3.5">
+                  <div class="w-10 h-10 rounded-xl bg-emerald-500/15 text-emerald-300 flex items-center justify-center shrink-0 font-mono font-bold">03</div>
+                  <div>
+                    <h4 class="font-display font-semibold text-white text-sm sm:text-base">Penguatan Computational Thinking</h4>
+                    <p class="text-xs sm:text-sm text-slate-400 mt-0.5">Melatih dekomposisi, pengenalan pola, abstraksi, dan perancangan algoritma secara terpadu.</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 2: PLATFORM APP.BSD.EDUCATION -->
+          <div id="tab-platform" class="morph-panel relative z-10">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+              <div class="lg:col-span-7 space-y-4">
+                <span class="inline-block px-3 py-1 rounded-lg bg-blue-500/15 border border-blue-400/30 text-blue-300 text-xs font-mono">
+                  LINGKUNGAN BELAJAR DIGITAL
+                </span>
+                <h3 class="font-display font-bold text-2xl sm:text-3xl text-white">
+                  Integrasi Platform <span class="font-mono text-cyan-300">app.bsd.education</span>
+                </h3>
+                <p class="text-slate-300 text-sm sm:text-base leading-relaxed">
+                  <strong>app.bsd.education</strong> adalah platform pembelajaran coding berbasis web yang memungkinkan murid belajar pemrograman secara visual dan interaktif langsung melalui peramban (<em>browser</em>) tanpa instalasi perangkat lunak yang rumit.
+                </p>
+                <p class="text-slate-300 text-sm sm:text-base leading-relaxed">
+                  Murid dapat melihat hasil pratinjau kode secara langsung (<em>real-time preview</em>), mengikuti panduan proyek bertahap, serta menguji ide-ide kreatif mereka dalam membangun halaman web dan proyek digital interaktif.
+                </p>
+              </div>
+              <div class="lg:col-span-5 space-y-3.5">
+                <div class="p-5 rounded-2xl bg-slate-950/75 border border-blue-400/25 font-mono text-xs sm:text-sm space-y-2">
+                  <div class="flex items-center gap-2 pb-2 border-b border-white/10">
+                    <span class="w-2.5 h-2.5 rounded-full bg-rose-400"></span>
+                    <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+                    <span class="text-slate-400 ml-1 text-[11px]">app.bsd.education // workspace</span>
+                  </div>
+                  <p class="text-cyan-300">&lt;section class="project-sma"&gt;</p>
+                  <p class="text-slate-300 pl-4">&lt;h2&gt;Coding Interaktif Web&lt;/h2&gt;</p>
+                  <p class="text-violet-300 pl-4">// Pratinjau instan &amp; umpan balik cepat</p>
+                  <p class="text-emerald-300 pl-4">runProject("SPRINTA-BSD");</p>
+                  <p class="text-cyan-300">&lt;/section&gt;</p>
+                </div>
+                <div class="grid grid-cols-2 gap-3 text-center">
+                  <div class="p-3.5 rounded-2xl bg-white/5 border border-white/10">
+                    <p class="font-display font-semibold text-cyan-300 text-sm">Berbasis Web</p>
+                    <p class="text-xs text-slate-400 mt-0.5">Akses praktis via browser</p>
+                  </div>
+                  <div class="p-3.5 rounded-2xl bg-white/5 border border-white/10">
+                    <p class="font-display font-semibold text-violet-300 text-sm">Visual &amp; Langsung</p>
+                    <p class="text-xs text-slate-400 mt-0.5">Hasil kode terlihat seketika</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 3: ALUR BELAJAR UMUM -->
+          <div id="tab-alur" class="morph-panel relative z-10">
+            <div class="space-y-6">
+              <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+                <div>
+                  <span class="inline-block px-3 py-1 rounded-lg bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 text-xs font-mono mb-2">
+                    KERANGKA UMUM PEMBELAJARAN
+                  </span>
+                  <h3 class="font-display font-bold text-2xl sm:text-3xl text-white">
+                    Tahapan Umum Aktivitas Belajar Coding
+                  </h3>
+                </div>
+                <p class="text-xs text-slate-400 max-w-sm">
+                  Gambaran kerangka alur pembelajaran umum yang dapat diadaptasi dalam pelaksanaan kelas coding berbasis proyek.
+                </p>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="p-5 rounded-2xl bg-slate-950/70 border border-cyan-400/25 space-y-2.5">
+                  <span class="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-cyan-500/15 text-cyan-300 font-mono font-bold text-sm">01</span>
+                  <h4 class="font-display font-bold text-white text-base">Eksplorasi Masalah</h4>
+                  <p class="text-xs sm:text-sm text-slate-400 leading-relaxed">
+                    Murid mengamati konteks permasalahan nyata dan merumuskan tujuan solusi digital yang akan dibuat.
+                  </p>
+                </div>
+
+                <div class="p-5 rounded-2xl bg-slate-950/70 border border-blue-400/25 space-y-2.5">
+                  <span class="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-blue-500/15 text-blue-300 font-mono font-bold text-sm">02</span>
+                  <h4 class="font-display font-bold text-white text-base">Pemodelan &amp; Coding</h4>
+                  <p class="text-xs sm:text-sm text-slate-400 leading-relaxed">
+                    Menyusun alur logika komputasi dan menuliskan kode secara bertahap pada platform <span class="font-mono text-slate-300">app.bsd.education</span>.
+                  </p>
+                </div>
+
+                <div class="p-5 rounded-2xl bg-slate-950/70 border border-violet-400/25 space-y-2.5">
+                  <span class="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-violet-500/15 text-violet-300 font-mono font-bold text-sm">03</span>
+                  <h4 class="font-display font-bold text-white text-base">Proyek Kolaboratif</h4>
+                  <p class="text-xs sm:text-sm text-slate-400 leading-relaxed">
+                    Menguji fungsi program, melakukan <em>debugging</em> bersama, serta menyempurnakan tampilan dan logika karya.
+                  </p>
+                </div>
+
+                <div class="p-5 rounded-2xl bg-slate-950/70 border border-emerald-400/25 space-y-2.5">
+                  <span class="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-emerald-500/15 text-emerald-300 font-mono font-bold text-sm">04</span>
+                  <h4 class="font-display font-bold text-white text-base">Refleksi &amp; Evaluasi</h4>
+                  <p class="text-xs sm:text-sm text-slate-400 leading-relaxed">
+                    Mempresentasikan hasil proyek, meninjau efisiensi algoritma, dan merefleksikan proses berpikir komputasional.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         SECTION 3: 4 PILAR COMPUTATIONAL THINKING + MORPHING LOGIC VISUALIZER
+         ===================================================================== -->
+    <section id="computational-thinking" class="py-16 sm:py-24 px-4 sm:px-6 lg:px-8 reveal-on-scroll">
+      <div class="max-w-7xl mx-auto space-y-14">
+
+        <!-- Section Header -->
+        <div class="text-center max-w-3xl mx-auto space-y-3">
+          <span class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/35 text-emerald-200 text-xs font-mono uppercase tracking-wider">
+            4 Pilar Utama
+          </span>
+          <h2 class="font-display font-bold text-2xl sm:text-4xl text-white">
+            Penguatan <span class="text-shimmer">Computational Thinking</span>
+          </h2>
+          <p class="text-slate-300 text-sm sm:text-base leading-relaxed">
+            Klik setiap kartu 3D di bawah untuk melihat detail konsep dan contoh penerapannya dalam pembelajaran coding murid SMA.
+          </p>
+        </div>
+
+        <!-- 4 Interactive 3D Morph Cards Grid -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          <!-- Pillar 1: Dekomposisi -->
+          <article
+            data-pillar="dekomposisi"
+            tabindex="0"
+            role="button"
+            class="ct-card glass-card rounded-3xl p-6 flex flex-col justify-between gap-5 group"
+          >
+            <div class="space-y-4">
+              <div class="w-12 h-12 rounded-2xl bg-cyan-500/15 border border-cyan-400/35 flex items-center justify-center text-cyan-300 group-hover:scale-110 transition-transform">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
+                  <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
+                  <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
+                  <rect x="14" y="14" width="7" height="7" rx="1.5"></rect>
+                </svg>
+              </div>
+              <div>
+                <p class="text-[11px] font-mono text-cyan-300/90 uppercase tracking-wider">Pilar 01</p>
+                <h3 class="font-display font-bold text-xl text-white mt-0.5">Dekomposisi</h3>
+                <p class="text-xs font-mono text-slate-400">Decomposition</p>
+              </div>
+              <p class="text-sm text-slate-300 leading-relaxed">
+                Memecah permasalahan kompleks menjadi sub-masalah kecil yang lebih mudah dirancang dan diselesaikan.
+              </p>
+            </div>
+            <div class="flex items-center justify-between pt-3 border-t border-white/10 text-xs font-semibold text-cyan-300">
+              <span>Lihat Detail</span>
+              <span class="group-hover:translate-x-1 transition-transform">&rarr;</span>
+            </div>
+          </article>
+
+          <!-- Pillar 2: Pengenalan Pola -->
+          <article
+            data-pillar="pola"
+            tabindex="0"
+            role="button"
+            class="ct-card glass-card rounded-3xl p-6 flex flex-col justify-between gap-5 group"
+          >
+            <div class="space-y-4">
+              <div class="w-12 h-12 rounded-2xl bg-blue-500/15 border border-blue-400/35 flex items-center justify-center text-blue-300 group-hover:scale-110 transition-transform">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <circle cx="6" cy="6" r="2.5"></circle>
+                  <circle cx="18" cy="6" r="2.5"></circle>
+                  <circle cx="6" cy="18" r="2.5"></circle>
+                  <circle cx="18" cy="18" r="2.5"></circle>
+                  <path d="M8.5 6h7M6 8.5v7M18 8.5v7M8.5 18h7"></path>
+                </svg>
+              </div>
+              <div>
+                <p class="text-[11px] font-mono text-blue-300/90 uppercase tracking-wider">Pilar 02</p>
+                <h3 class="font-display font-bold text-xl text-white mt-0.5">Pengenalan Pola</h3>
+                <p class="text-xs font-mono text-slate-400">Pattern Recognition</p>
+              </div>
+              <p class="text-sm text-slate-300 leading-relaxed">
+                Mengidentifikasi kesamaan, keteraturan, dan tren berulang dalam data maupun struktur kode program.
+              </p>
+            </div>
+            <div class="flex items-center justify-between pt-3 border-t border-white/10 text-xs font-semibold text-blue-300">
+              <span>Lihat Detail</span>
+              <span class="group-hover:translate-x-1 transition-transform">&rarr;</span>
+            </div>
+          </article>
+
+          <!-- Pillar 3: Abstraksi -->
+          <article
+            data-pillar="abstraksi"
+            tabindex="0"
+            role="button"
+            class="ct-card glass-card rounded-3xl p-6 flex flex-col justify-between gap-5 group"
+          >
+            <div class="space-y-4">
+              <div class="w-12 h-12 rounded-2xl bg-violet-500/15 border border-violet-400/35 flex items-center justify-center text-violet-300 group-hover:scale-110 transition-transform">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <polygon points="12 3 21 8.5 12 14 3 8.5 12 3"></polygon>
+                  <polyline points="3 13.5 12 19 21 13.5"></polyline>
+                </svg>
+              </div>
+              <div>
+                <p class="text-[11px] font-mono text-violet-300/90 uppercase tracking-wider">Pilar 03</p>
+                <h3 class="font-display font-bold text-xl text-white mt-0.5">Abstraksi</h3>
+                <p class="text-xs font-mono text-slate-400">Abstraction</p>
+              </div>
+              <p class="text-sm text-slate-300 leading-relaxed">
+                Memfokuskan perhatian pada informasi inti dan menyaring detail yang tidak relevan dari model solusi.
+              </p>
+            </div>
+            <div class="flex items-center justify-between pt-3 border-t border-white/10 text-xs font-semibold text-violet-300">
+              <span>Lihat Detail</span>
+              <span class="group-hover:translate-x-1 transition-transform">&rarr;</span>
+            </div>
+          </article>
+
+          <!-- Pillar 4: Berpikir Algoritmik -->
+          <article
+            data-pillar="algoritma"
+            tabindex="0"
+            role="button"
+            class="ct-card glass-card rounded-3xl p-6 flex flex-col justify-between gap-5 group"
+          >
+            <div class="space-y-4">
+              <div class="w-12 h-12 rounded-2xl bg-emerald-500/15 border border-emerald-400/35 flex items-center justify-center text-emerald-300 group-hover:scale-110 transition-transform">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h6v4H4zM14 14h6v4h-6zM10 8h4a2 2 0 012 2v4"></path>
+                </svg>
+              </div>
+              <div>
+                <p class="text-[11px] font-mono text-emerald-300/90 uppercase tracking-wider">Pilar 04</p>
+                <h3 class="font-display font-bold text-xl text-white mt-0.5">Berpikir Algoritmik</h3>
+                <p class="text-xs font-mono text-slate-400">Algorithmic Thinking</p>
+              </div>
+              <p class="text-sm text-slate-300 leading-relaxed">
+                Menyusun rangkaian langkah solusi yang logis, terurut, dan dapat dijalankan secara sistematis.
+              </p>
+            </div>
+            <div class="flex items-center justify-between pt-3 border-t border-white/10 text-xs font-semibold text-emerald-300">
+              <span>Lihat Detail</span>
+              <span class="group-hover:translate-x-1 transition-transform">&rarr;</span>
+            </div>
+          </article>
+        </div>
+
+        <!-- Interactive Mini Demo: Morphing Logic Visualizer -->
+        <div class="glass-card rounded-[2rem] p-6 sm:p-9 border border-cyan-400/20">
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-white/10">
+            <div>
+              <span class="text-xs font-mono text-cyan-300 uppercase tracking-wider">Interactive Morph Demo</span>
+              <h3 class="font-display font-bold text-xl sm:text-2xl text-white mt-1">
+                Morphing Logic Visualizer
+              </h3>
+            </div>
+
+            <!-- 4 Interactive Pill Buttons -->
+            <div class="flex flex-wrap gap-2">
+              <button type="button" data-viz="dekomposisi" class="viz-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-cyan-400 text-slate-950 shadow-lg shadow-cyan-500/25 transition cursor-pointer">
+                Dekomposisi
+              </button>
+              <button type="button" data-viz="pola" class="viz-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-slate-900/70 text-slate-300 border border-slate-700 hover:border-cyan-400/50 hover:text-white transition cursor-pointer">
+                Pola
+              </button>
+              <button type="button" data-viz="abstraksi" class="viz-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-slate-900/70 text-slate-300 border border-slate-700 hover:border-cyan-400/50 hover:text-white transition cursor-pointer">
+                Abstraksi
+              </button>
+              <button type="button" data-viz="algoritma" class="viz-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-slate-900/70 text-slate-300 border border-slate-700 hover:border-cyan-400/50 hover:text-white transition cursor-pointer">
+                Algoritma
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center pt-6">
+            <!-- Left: Live Interpolated Morphing SVG -->
+            <div class="lg:col-span-5 flex flex-col items-center justify-center">
+              <div class="relative w-56 h-56 sm:w-64 sm:h-64 flex items-center justify-center">
+                <svg class="w-full h-full drop-shadow-[0_0_28px_rgba(0,229,255,0.3)]" viewBox="0 0 240 240" aria-label="Visualisasi bentuk morphing computational thinking">
+                  <defs>
+                    <linearGradient id="vizGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                      <stop id="viz-grad-start" offset="0%" stop-color="#00e5ff" />
+                      <stop id="viz-grad-end" offset="100%" stop-color="#3b82f6" />
+                    </linearGradient>
+                  </defs>
+                  <!-- Subtle Guide Rings -->
+                  <circle cx="120" cy="120" r="96" fill="none" stroke="rgba(148,163,184,0.14)" stroke-dasharray="4 6" />
+                  <circle cx="120" cy="120" r="64" fill="none" stroke="rgba(148,163,184,0.10)" />
+                  <!-- Real-Time Morphed Shape -->
+                  <path id="logic-morph-path" fill="url(#vizGrad)" fill-opacity="0.28" stroke="url(#vizGrad)" stroke-width="3" d="" />
+                </svg>
+              </div>
+              <p id="viz-shape-caption" class="text-[11px] font-mono text-cyan-300 tracking-wider text-center mt-2">
+                MODUS: DEKOMPOSISI // PEMECAHAN MODUL
+              </p>
+            </div>
+
+            <!-- Right: Live Pseudocode & Explanation -->
+            <div class="lg:col-span-7 space-y-4">
+              <div class="rounded-2xl bg-slate-950/85 border border-slate-700/80 overflow-hidden">
+                <div class="px-4 py-2.5 bg-slate-900/90 border-b border-white/10 flex items-center justify-between">
+                  <div class="flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-rose-400"></span>
+                    <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+                  </div>
+                  <span id="viz-filename" class="text-xs font-mono text-slate-400">dekomposisi.pseudo</span>
+                </div>
+                <pre id="viz-code-output" class="p-4 sm:p-5 text-xs sm:text-sm font-mono text-cyan-200 leading-relaxed overflow-x-auto"></pre>
+              </div>
+              <p id="viz-explanation" class="text-sm text-slate-300 leading-relaxed"></p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         SECTION 4: BARCODE / QR CODE & AKSES LANGSUNG (HIGHLIGHT CARD)
+         ===================================================================== -->
+    <section id="akses-qr" class="py-16 sm:py-24 px-4 sm:px-6 lg:px-8 reveal-on-scroll">
+      <div class="max-w-5xl mx-auto">
+        <div class="glass-card rounded-[2.25rem] p-6 sm:p-10 lg:p-12 border border-cyan-400/30 relative overflow-hidden">
+          <!-- Soft Radial Corner Glows -->
+          <div class="absolute -top-28 -left-28 w-72 h-72 rounded-full bg-cyan-500/15 blur-3xl pointer-events-none" aria-hidden="true"></div>
+          <div class="absolute -bottom-28 -right-28 w-72 h-72 rounded-full bg-violet-500/15 blur-3xl pointer-events-none" aria-hidden="true"></div>
+
+          <div class="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+
+            <!-- Left / Top: Centerpiece Scannable QR Code (Strict 1:1 Square) -->
+            <div class="lg:col-span-5 flex flex-col items-center">
+              <div class="relative inline-flex items-center justify-center">
+                <!-- Ambient Pulse Rings -->
+                <div class="qr-pulse-ring" aria-hidden="true"></div>
+                <div class="qr-pulse-ring qr-pulse-ring-2" aria-hidden="true"></div>
+
+                <!-- Precision Square Frame with Corner Brackets -->
+                <div class="qr-outer-frame">
+                  <span class="qr-corner qr-corner-tl" aria-hidden="true"></span>
+                  <span class="qr-corner qr-corner-tr" aria-hidden="true"></span>
+                  <span class="qr-corner qr-corner-bl" aria-hidden="true"></span>
+                  <span class="qr-corner qr-corner-br" aria-hidden="true"></span>
+
+                  <!-- Crisp 1:1 Square White Quiet-Zone Box -->
+                  <div class="qr-white-square">
+                    <div
+                      id="qrcode-container"
+                      aria-label="QR Code menuju https://amyleeawijaya.github.io/SPRINTA-BSD/"
+                    ></div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Instant Zero-Dependency ISO/IEC 18004 QR Code (Version 4-M, SVG) -->
+              <script id="sprinta-qr-engine">
+                (function () {
+                  'use strict';
+                  var QR_URL = 'https://amyleeawijaya.github.io/SPRINTA-BSD/';
+                  var N = 33; // QR Code Version 4 (33x33 modules)
+
+                  function utf8Bytes(str) {
+                    if (typeof TextEncoder !== 'undefined') {
+                      return Array.from(new TextEncoder().encode(str));
+                    }
+                    var out = [];
+                    for (var i = 0; i < str.length; i++) {
+                      out.push(str.charCodeAt(i) & 0xff);
+                    }
+                    return out;
+                  }
+
+                  function buildQrMatrixV4M(text) {
+                    // GF(2^8) tables for primitive polynomial 0x11d
+                    var GF_EXP = new Uint8Array(512);
+                    var GF_LOG = new Uint8Array(256);
+                    var v = 1;
+                    for (var i = 0; i < 255; i++) {
+                      GF_EXP[i] = v;
+                      GF_LOG[v] = i;
+                      v <<= 1;
+                      if (v & 0x100) v ^= 0x11d;
+                    }
+                    for (var i = 255; i < 512; i++) GF_EXP[i] = GF_EXP[i - 255];
+
+                    function gfMul(a, b) {
+                      if (a === 0 || b === 0) return 0;
+                      return GF_EXP[GF_LOG[a] + GF_LOG[b]];
+                    }
+
+                    function rsGeneratorPoly(degree) {
+                      var poly = [1];
+                      for (var i = 0; i < degree; i++) {
+                        var next = new Array(poly.length + 1).fill(0);
+                        for (var j = 0; j < poly.length; j++) {
+                          next[j] ^= poly[j];
+                          next[j + 1] ^= gfMul(poly[j], GF_EXP[i]);
+                        }
+                        poly = next;
+                      }
+                      return poly;
+                    }
+
+                    function rsComputeRemainder(data, ecCount) {
+                      var gen = rsGeneratorPoly(ecCount);
+                      var rem = new Array(ecCount).fill(0);
+                      for (var i = 0; i < data.length; i++) {
+                        var factor = data[i] ^ rem.shift();
+                        rem.push(0);
+                        if (factor !== 0) {
+                          for (var j = 0; j < ecCount; j++) {
+                            rem[j] ^= gfMul(gen[j + 1], factor);
+                          }
+                        }
+                      }
+                      return rem;
+                    }
+
+                    // Encode Byte Mode (0100) + 8-bit length + UTF-8 data (Version 4-M: 64 data bytes)
+                    var bytes = utf8Bytes(text);
+                    var bits = [];
+                    function pushBits(val, len) {
+                      for (var b = len - 1; b >= 0; b--) bits.push((val >>> b) & 1);
+                    }
+                    pushBits(4, 4);
+                    pushBits(bytes.length, 8);
+                    for (var i = 0; i < bytes.length; i++) pushBits(bytes[i], 8);
+                    pushBits(0, Math.min(4, 64 * 8 - bits.length));
+                    while (bits.length % 8 !== 0) bits.push(0);
+
+                    var dataCodewords = [];
+                    for (var i = 0; i < bits.length; i += 8) {
+                      var cw = 0;
+                      for (var j = 0; j < 8; j++) cw = (cw << 1) | bits[i + j];
+                      dataCodewords.push(cw);
+                    }
+                    var padBytes = [0xec, 0x11];
+                    var padIdx = 0;
+                    while (dataCodewords.length < 64) {
+                      dataCodewords.push(padBytes[padIdx % 2]);
+                      padIdx++;
+                    }
+
+                    // Split into 2 blocks of 32 data + 18 EC codewords and interleave
+                    var b1 = dataCodewords.slice(0, 32);
+                    var b2 = dataCodewords.slice(32, 64);
+                    var ec1 = rsComputeRemainder(b1, 18);
+                    var ec2 = rsComputeRemainder(b2, 18);
+
+                    var finalCodewords = [];
+                    for (var i = 0; i < 32; i++) finalCodewords.push(b1[i], b2[i]);
+                    for (var i = 0; i < 18; i++) finalCodewords.push(ec1[i], ec2[i]);
+
+                    var finalBits = [];
+                    for (var i = 0; i < finalCodewords.length; i++) {
+                      for (var b = 7; b >= 0; b--) finalBits.push((finalCodewords[i] >>> b) & 1);
+                    }
+                    for (var i = 0; i < 7; i++) finalBits.push(0); // Version 4 remainder bits
+
+                    var mat = [];
+                    var isFunc = [];
+                    for (var r = 0; r < N; r++) {
+                      mat.push(new Int8Array(N).fill(-1));
+                      isFunc.push(new Uint8Array(N));
+                    }
+
+                    function setMod(r, c, dark, fn) {
+                      if (r < 0 || r >= N || c < 0 || c >= N) return;
+                      mat[r][c] = dark ? 1 : 0;
+                      if (fn) isFunc[r][c] = 1;
+                    }
+
+                    function drawFinder(r0, c0) {
+                      for (var dr = -1; dr <= 7; dr++) {
+                        for (var dc = -1; dc <= 7; dc++) {
+                          var r = r0 + dr;
+                          var c = c0 + dc;
+                          if (r < 0 || r >= N || c < 0 || c >= N) continue;
+                          var inOuter = dr >= 0 && dr <= 6 && dc >= 0 && dc <= 6;
+                          var dark =
+                            inOuter &&
+                            (dr === 0 || dr === 6 || dc === 0 || dc === 6 || (dr >= 2 && dr <= 4 && dc >= 2 && dc <= 4));
+                          setMod(r, c, dark, true);
+                        }
+                      }
+                    }
+
+                    drawFinder(0, 0);
+                    drawFinder(0, N - 7);
+                    drawFinder(N - 7, 0);
+
+                    // Alignment pattern Version 4 at (26, 26)
+                    for (var dr = -2; dr <= 2; dr++) {
+                      for (var dc = -2; dc <= 2; dc++) {
+                        setMod(26 + dr, 26 + dc, Math.max(Math.abs(dr), Math.abs(dc)) !== 1, true);
+                      }
+                    }
+
+                    // Timing patterns
+                    for (var i = 8; i < N - 8; i++) {
+                      setMod(6, i, i % 2 === 0, true);
+                      setMod(i, 6, i % 2 === 0, true);
+                    }
+
+                    // Reserve format information areas WITHOUT overwriting dark module
+                    for (var i = 0; i < 9; i++) {
+                      if (!isFunc[8][i]) setMod(8, i, false, true);
+                      if (!isFunc[i][8]) setMod(i, 8, false, true);
+                    }
+                    for (var i = 0; i < 8; i++) {
+                      if (!isFunc[8][N - 1 - i]) setMod(8, N - 1 - i, false, true);
+                      if (!isFunc[N - 1 - i][8]) setMod(N - 1 - i, 8, false, true);
+                    }
+
+                    // Mandatory dark module (4 * V + 9, 8) = (25, 8) set AFTER reservation
+                    setMod(25, 8, true, true);
+
+                    // Place data bits (Mask 0: (row + col) % 2 === 0)
+                    var bitIdx = 0;
+                    var upward = true;
+                    for (var col = N - 1; col >= 1; col -= 2) {
+                      if (col === 6) col = 5;
+                      for (var step = 0; step < N; step++) {
+                        var row = upward ? N - 1 - step : step;
+                        for (var dx = 0; dx < 2; dx++) {
+                          var c = col - dx;
+                          if (!isFunc[row][c]) {
+                            var raw = bitIdx < finalBits.length ? finalBits[bitIdx++] : 0;
+                            mat[row][c] = (row + c) % 2 === 0 ? raw ^ 1 : raw;
+                          }
+                        }
+                      }
+                      upward = !upward;
+                    }
+
+                    // ISO 15-bit format string for EC Level M (00) + Mask 0 (000) => 0x5412
+                    var fmt = 0x5412;
+                    var fmtA = [
+                      [8, 0], [8, 1], [8, 2], [8, 3], [8, 4], [8, 5], [8, 7], [8, 8],
+                      [7, 8], [5, 8], [4, 8], [3, 8], [2, 8], [1, 8], [0, 8],
+                    ];
+                    var fmtB = [
+                      [N - 1, 8], [N - 2, 8], [N - 3, 8], [N - 4, 8], [N - 5, 8], [N - 6, 8], [N - 7, 8],
+                      [8, N - 8], [8, N - 7], [8, N - 6], [8, N - 5], [8, N - 4], [8, N - 3], [8, N - 2], [8, N - 1],
+                    ];
+                    for (var i = 0; i < 15; i++) {
+                      var bit = ((fmt >>> (14 - i)) & 1) === 1;
+                      setMod(fmtA[i][0], fmtA[i][1], bit, true);
+                      setMod(fmtB[i][0], fmtB[i][1], bit, true);
+                    }
+
+                    return mat;
+                  }
+
+                  function buildQrSvgMarkup(mat) {
+                    var quiet = 3; // Ditambah padding CSS 8px => total quiet zone > 4 modul
+                    var total = N + quiet * 2;
+                    var pathData = '';
+                    for (var r = 0; r < N; r++) {
+                      var c = 0;
+                      while (c < N) {
+                        if (mat[r][c] === 1) {
+                          var start = c;
+                          while (c < N && mat[r][c] === 1) c++;
+                          var run = c - start;
+                          pathData += 'M' + start + ' ' + r + 'h' + run + 'v1h-' + run + 'z';
+                        } else {
+                          c++;
+                        }
+                      }
+                    }
+                    return (
+                      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="' +
+                      (-quiet) + ' ' + (-quiet) + ' ' + total + ' ' + total +
+                      '" width="220" height="220" role="img" shape-rendering="crispEdges" aria-label="QR Code SPRINTA-BSD">' +
+                      '<rect x="' + (-quiet) + '" y="' + (-quiet) + '" width="' + total + '" height="' + total + '" fill="#ffffff"/>' +
+                      '<path fill="#000000" d="' + pathData + '"/>' +
+                      '</svg>'
+                    );
+                  }
+
+                  var matrix = buildQrMatrixV4M(QR_URL);
+                  var svgMarkup = buildQrSvgMarkup(matrix);
+
+                  function render() {
+                    var container = document.getElementById('qrcode-container');
+                    if (!container) return;
+                    container.innerHTML = svgMarkup;
+                  }
+
+                  function ensure() {
+                    var container = document.getElementById('qrcode-container');
+                    if (container && !container.querySelector('svg')) {
+                      container.innerHTML = svgMarkup;
+                    }
+                  }
+
+                  window.__SPRINTA_QR__ = {
+                    matrix: matrix,
+                    size: N,
+                    url: QR_URL,
+                    render: render,
+                    ensure: ensure,
+                  };
+
+                  // Render SEGERA tanpa menunggu CDN, font, gambar, atau window.onload
+                  render();
+                })();
+              </script>
+
+              <!-- Caption neatly below the square QR frame -->
+              <div class="mt-4 text-center space-y-0.5">
+                <p class="text-xs font-mono font-semibold text-cyan-200 tracking-wider">
+                  SCAN QR CODE &bull; SPRINTA-BSD
+                </p>
+                <p class="text-[11px] font-mono text-slate-400">
+                  amyleeawijaya.github.io/SPRINTA-BSD
+                </p>
+              </div>
+            </div>
+
+            <!-- Right / Bottom: Info, Full URL Box & Functional Action Buttons -->
+            <div class="lg:col-span-7 space-y-6 text-center lg:text-left">
+              <div class="space-y-3">
+                <span class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-cyan-500/15 border border-cyan-400/35 text-cyan-200 text-xs font-mono uppercase tracking-wider">
+                  <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                  Akses Cepat Portal SPRINTA-BSD
+                </span>
+                <h2 class="font-display font-bold text-2xl sm:text-4xl text-white leading-tight">
+                  Pindai Barcode / QR Code untuk Membuka <span class="text-shimmer">SPRINTA-BSD</span>
+                </h2>
+                <p class="text-slate-300 text-sm sm:text-base leading-relaxed">
+                  Arahkan kamera ponsel atau aplikasi pemindai QR Anda ke kode kotak di samping untuk langsung mengakses laman model pembelajaran coding SPRINTA-BSD, atau gunakan tombol akses cepat di bawah ini.
+                </p>
+              </div>
+
+              <!-- Full Target URL Display -->
+              <div class="p-3.5 sm:p-4 rounded-2xl bg-slate-950/80 border border-slate-700/80 flex items-center gap-3">
+                <div class="w-9 h-9 rounded-xl bg-cyan-500/15 border border-cyan-400/30 flex items-center justify-center text-cyan-300 shrink-0">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M13.19 8.688a4.5 4.5 0 011.242 7.244l-4.5 4.5a4.5 4.5 0 01-6.364-6.364l1.757-1.757m13.35-.622l1.757-1.757a4.5 4.5 0 00-6.364-6.364l-4.5 4.5a4.5 4.5 0 001.242 7.244" />
+                  </svg>
+                </div>
+                <code id="target-url-text" class="text-xs sm:text-sm font-mono text-cyan-200 break-all text-left">
+                  https://amyleeawijaya.github.io/SPRINTA-BSD/
+                </code>
+              </div>
+
+              <!-- Action Buttons: Open Website, Copy Link, Download QR PNG -->
+              <div class="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center justify-center lg:justify-start gap-3">
+                <a
+                  href="https://amyleeawijaya.github.io/SPRINTA-BSD/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-2xl text-sm font-semibold text-slate-950 bg-gradient-to-r from-cyan-400 via-sky-400 to-violet-400 hover:brightness-110 shadow-lg shadow-cyan-500/25 transition active:scale-95"
+                >
+                  <span>Buka Platform SPRINTA-BSD</span>
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H5.25A2.25 2.25 0 003 8.25v10.5A2.25 2.25 0 005.25 21h10.5A2.25 2.25 0 0018 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25" />
+                  </svg>
+                </a>
+
+                <button
+                  id="copy-link-btn"
+                  type="button"
+                  class="inline-flex items-center justify-center gap-2 px-4 py-3.5 rounded-2xl text-sm font-semibold text-white bg-white/10 hover:bg-white/15 border border-white/15 hover:border-cyan-400/50 transition active:scale-95 cursor-pointer"
+                >
+                  <svg class="w-4 h-4 text-cyan-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 17.25v3.375c0 .621-.504 1.125-1.125 1.125h-9.75a1.125 1.125 0 01-1.125-1.125V7.875c0-.621.504-1.125 1.125-1.125H6.75a9.06 9.06 0 011.5.124m7.5 10.376h3.375c.621 0 1.125-.504 1.125-1.125V11.25c0-4.46-3.243-8.161-7.5-8.876a9.06 9.06 0 00-1.5-.124H9.375c-.621 0-1.125.504-1.125 1.125v3.5m7.5 10.375H9.375a1.125 1.125 0 01-1.125-1.125v-9.25m12 6.625v-1.875a3.375 3.375 0 00-3.375-3.375h-1.5a1.125 1.125 0 01-1.125-1.125v-1.5a3.375 3.375 0 00-3.375-3.375H9.75" />
+                  </svg>
+                  <span>Salin Tautan</span>
+                </button>
+
+                <button
+                  id="download-qr-btn"
+                  type="button"
+                  class="inline-flex items-center justify-center gap-2 px-4 py-3.5 rounded-2xl text-sm font-semibold text-emerald-200 bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/35 transition active:scale-95 cursor-pointer"
+                >
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
+                  </svg>
+                  <span>Unduh QR (PNG)</span>
+                </button>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         FOOTER MODERN
+         ===================================================================== -->
+    <footer class="border-t border-white/10 bg-slate-950/75 backdrop-blur-xl py-10 px-4 sm:px-6 lg:px-8">
+      <div class="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-6">
+        <div class="text-center md:text-left space-y-1.5">
+          <p class="font-display font-bold text-base sm:text-lg text-white">
+            Model Pembelajaran Coding <span class="text-cyan-300">SPRINTA-BSD</span>
+          </p>
+          <p class="text-xs sm:text-sm text-slate-400">
+            Berbasis Platform <span class="font-mono text-slate-300">app.bsd.education</span> untuk Meningkatkan Computational Thinking Murid SMA &bull; <span class="text-blue-300 font-medium">Universitas Adi Buana</span>
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-center gap-3">
+          <a
+            href="https://amyleeawijaya.github.io/SPRINTA-BSD/"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="px-4 py-2 rounded-xl text-xs sm:text-sm font-medium text-cyan-200 bg-cyan-500/10 border border-cyan-400/30 hover:bg-cyan-500/20 transition"
+          >
+            Portal SPRINTA-BSD
+          </a>
+          <a
+            href="https://app.bsd.education"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="px-4 py-2 rounded-xl text-xs sm:text-sm font-medium text-violet-200 bg-violet-500/10 border border-violet-400/30 hover:bg-violet-500/20 transition"
+          >
+            app.bsd.education
+          </a>
+        </div>
+      </div>
+    </footer>
+  </main>
+
+  <!-- =======================================================================
+       MORPH MODAL FOR 4 PILLARS DETAIL
+       ======================================================================= -->
+  <div
+    id="pillar-modal"
+    class="modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-md"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="modal-title"
+  >
+    <div class="modal-card glass-card rounded-3xl max-w-lg w-full p-6 sm:p-8 border border-cyan-400/30 relative">
+      <button
+        id="close-modal-btn"
+        type="button"
+        class="absolute top-4 right-4 p-2 rounded-xl bg-white/5 hover:bg-white/15 text-slate-300 hover:text-white transition cursor-pointer"
+        aria-label="Tutup jendela detail"
+      >
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+
+      <span id="modal-badge" class="inline-block px-3 py-1 rounded-full text-xs font-mono bg-cyan-500/15 text-cyan-300 border border-cyan-400/30 mb-3">
+        PILAR CT
+      </span>
+      <h3 id="modal-title" class="font-display font-bold text-2xl text-white"></h3>
+      <p id="modal-subtitle" class="text-xs font-mono text-slate-400 mt-0.5 mb-4"></p>
+      <p id="modal-desc" class="text-sm sm:text-base text-slate-200 leading-relaxed mb-5"></p>
+
+      <div class="p-4 rounded-2xl bg-slate-950/75 border border-white/10">
+        <p class="text-xs font-mono text-cyan-300 mb-1.5">Penerapan dalam Belajar Coding:</p>
+        <p id="modal-example" class="text-xs sm:text-sm text-slate-300 leading-relaxed"></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- =======================================================================
+       CUSTOM TOAST NOTIFICATION (Replaces browser alert())
+       ======================================================================= -->
+  <div
+    id="toast-container"
+    class="fixed bottom-5 right-5 z-50 pointer-events-none flex flex-col gap-2 max-w-xs sm:max-w-sm"
+    aria-live="polite"
+  ></div>
+
+  <!-- =======================================================================
+       JAVASCRIPT: 3D THREE.JS SCENE, QR CODE ENGINE, MORPH TABS, VISUALIZER
+       ======================================================================= -->
+  <script>
+    (function () {
+      'use strict';
+
+      const TARGET_URL = 'https://amyleeawijaya.github.io/SPRINTA-BSD/';
+      const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      let isCalmMode = prefersReducedMotion;
+
+      /* =====================================================================
+         1. CUSTOM TOAST NOTIFICATION SYSTEM (Replaces alert())
+         ===================================================================== */
+      function showToast(message, type = 'success') {
+        try {
+          const container = document.getElementById('toast-container');
+          if (!container) return;
+
+          const isError = type === 'error';
+          const toast = document.createElement('div');
+          toast.className =
+            'pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-2xl text-xs sm:text-sm font-medium shadow-2xl border backdrop-blur-xl transition-all duration-300 opacity-0 translate-y-3 ' +
+            (isError
+              ? 'bg-rose-950/90 border-rose-400/45 text-rose-100'
+              : 'bg-slate-950/90 border-cyan-400/45 text-cyan-100');
+
+          const dot = document.createElement('span');
+          dot.className =
+            'w-2 h-2 rounded-full shrink-0 ' +
+            (isError ? 'bg-rose-400' : 'bg-emerald-400');
+
+          const text = document.createElement('span');
+          text.textContent = message;
+
+          toast.appendChild(dot);
+          toast.appendChild(text);
+          container.appendChild(toast);
+
+          requestAnimationFrame(() => {
+            toast.classList.remove('opacity-0', 'translate-y-3');
+            toast.classList.add('opacity-100', 'translate-y-0');
+          });
+
+          setTimeout(() => {
+            toast.classList.remove('opacity-100', 'translate-y-0');
+            toast.classList.add('opacity-0', 'translate-y-2');
+            setTimeout(() => {
+              if (toast.parentNode === container) container.removeChild(toast);
+            }, 320);
+          }, 3200);
+        } catch (err) {
+          // Ignore non-critical toast errors
+        }
+      }
+      window.showToast = showToast;
+
+      /* =====================================================================
+         2. LOCAL PHOTO UPLOAD, DRAG-AND-DROP & FALLBACK SYNCHRONIZATION
+         ===================================================================== */
+      const profilePhotoEl = document.getElementById('profilePhoto');
+      const photoUploadInput = document.getElementById('photo-upload-input');
+      const photoDropZone = document.getElementById('photo-drop-zone');
+      let currentPhotoObjectUrl = null;
+
+      function applySelectedPhotoFile(file) {
+        if (!file || !profilePhotoEl) return;
+        if (!file.type || !file.type.startsWith('image/')) {
+          showToast('Pilih berkas gambar yang valid (JPG, PNG, WebP).', 'error');
+          return;
+        }
+
+        try {
+          if (currentPhotoObjectUrl) {
+            URL.revokeObjectURL(currentPhotoObjectUrl);
+          }
+          currentPhotoObjectUrl = URL.createObjectURL(file);
+          profilePhotoEl.dataset.fallbackStage = 'custom';
+          profilePhotoEl.dataset.triedAlt = '1';
+          window.__PHOTO_NEEDS_FALLBACK__ = false;
+          profilePhotoEl.src = currentPhotoObjectUrl;
+          showToast('Foto profil berhasil diperbarui!');
+        } catch (err) {
+          showToast('Gagal memuat foto dari perangkat.', 'error');
+        }
+      }
+
+      if (photoUploadInput) {
+        photoUploadInput.addEventListener('change', function (e) {
+          const file = e.target.files && e.target.files[0];
+          if (file) applySelectedPhotoFile(file);
+          photoUploadInput.value = '';
+        });
+      }
+
+      if (photoDropZone && photoUploadInput) {
+        photoDropZone.addEventListener('click', function () {
+          photoUploadInput.click();
+        });
+
+        ['dragenter', 'dragover'].forEach((evtName) => {
+          photoDropZone.addEventListener(evtName, function (e) {
+            e.preventDefault();
+            e.stopPropagation();
+            photoDropZone.style.filter = 'brightness(1.18)';
+          });
+        });
+
+        ['dragleave', 'drop'].forEach((evtName) => {
+          photoDropZone.addEventListener(evtName, function (e) {
+            e.preventDefault();
+            e.stopPropagation();
+            photoDropZone.style.filter = '';
+          });
+        });
+
+        photoDropZone.addEventListener('drop', function (e) {
+          const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+          if (file) applySelectedPhotoFile(file);
+        });
+      }
+
+      // Sync fallback immediately if the image already failed before bottom script ran
+      if (
+        window.__PHOTO_NEEDS_FALLBACK__ ||
+        (profilePhotoEl && profilePhotoEl.complete && profilePhotoEl.naturalWidth === 0)
+      ) {
+        if (typeof window.showPhotoFallbackUI === 'function') {
+          window.showPhotoFallbackUI();
+        }
+      }
+
+      /* =====================================================================
+         3. QR CODE ENGINE (Dirender instan oleh #sprinta-qr-engine di atas)
+         ===================================================================== */
+
+      /* =====================================================================
+         4. COPY LINK & DOWNLOAD QR CODE (PNG WITH CLEAN QUIET ZONE)
+         ===================================================================== */
+      function copyTargetLink() {
+        try {
+          const tempInput = document.createElement('textarea');
+          tempInput.value = TARGET_URL;
+          tempInput.setAttribute('readonly', '');
+          tempInput.style.position = 'fixed';
+          tempInput.style.top = '-9999px';
+          document.body.appendChild(tempInput);
+          tempInput.select();
+          tempInput.setSelectionRange(0, tempInput.value.length);
+          const success = document.execCommand('copy');
+          document.body.removeChild(tempInput);
+
+          if (success) {
+            showToast('Tautan SPRINTA-BSD berhasil disalin ke clipboard!');
+          } else if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(TARGET_URL).then(
+              () => showToast('Tautan SPRINTA-BSD berhasil disalin!'),
+              () => showToast('Gagal menyalin tautan secara otomatis.', 'error')
+            );
+          } else {
+            showToast('Silakan salin tautan secara manual dari kotak URL.', 'error');
+          }
+        } catch (err) {
+          showToast('Tidak dapat menyalin tautan.', 'error');
+        }
+      }
+
+      function downloadQRCodePNG() {
+        var qrData = window.__SPRINTA_QR__;
+        if (!qrData || !qrData.matrix) {
+          showToast('QR Code belum siap diunduh.', 'error');
+          return;
+        }
+
+        try {
+          var mat = qrData.matrix;
+          var n = qrData.size;
+          var modulePx = 10; // 33 * 10 = 330px QR area + 45px white quiet zone each side
+          var qrDrawSize = n * modulePx;
+          var exportW = 540;
+          var exportH = 620;
+          var exportCanvas = document.createElement('canvas');
+          exportCanvas.width = exportW;
+          exportCanvas.height = exportH;
+          var ctx = exportCanvas.getContext('2d');
+
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, exportW, exportH);
+
+          ctx.strokeStyle = '#e2e8f0';
+          ctx.lineWidth = 4;
+          ctx.strokeRect(10, 10, exportW - 20, exportH - 20);
+
+          var offsetX = Math.round((exportW - qrDrawSize) / 2);
+          var offsetY = 92;
+          ctx.fillStyle = '#000000';
+          for (var r = 0; r < n; r++) {
+            for (var c = 0; c < n; c++) {
+              if (mat[r][c] === 1) {
+                ctx.fillRect(offsetX + c * modulePx, offsetY + r * modulePx, modulePx, modulePx);
+              }
+            }
+          }
+
+          ctx.fillStyle = '#040817';
+          ctx.font = '700 22px "Space Grotesk", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('MODEL PEMBELAJARAN CODING SPRINTA-BSD', exportW / 2, 496);
+
+          ctx.fillStyle = '#334155';
+          ctx.font = '500 15px "JetBrains Mono", monospace';
+          ctx.fillText(TARGET_URL, exportW / 2, 530);
+
+          ctx.fillStyle = '#64748b';
+          ctx.font = '500 13px "Plus Jakarta Sans", sans-serif';
+          ctx.fillText('Universitas Adi Buana • app.bsd.education', exportW / 2, 562);
+
+          var link = document.createElement('a');
+          link.download = 'QR-SPRINTA-BSD.png';
+          link.href = exportCanvas.toDataURL('image/png');
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+          showToast('QR Code PNG berhasil diunduh!');
+        } catch (err) {
+          showToast('Gagal mengekspor QR Code PNG.', 'error');
+        }
+      }
+
+      const copyBtn = document.getElementById('copy-link-btn');
+      if (copyBtn) copyBtn.addEventListener('click', copyTargetLink);
+
+      const downloadBtn = document.getElementById('download-qr-btn');
+      if (downloadBtn) downloadBtn.addEventListener('click', downloadQRCodePNG);
+
+      /* =====================================================================
+         5. INTERACTIVE 3D TILT PARALLAX (PROFILE CARD & 4 CT PILLAR CARDS)
+         ===================================================================== */
+      function attachTiltEffect(element, maxDeg = 10) {
+        if (!element) return;
+
+        element.addEventListener('mousemove', function (e) {
+          if (isCalmMode) return;
+          const rect = element.getBoundingClientRect();
+          const x = e.clientX - rect.left;
+          const y = e.clientY - rect.top;
+          const cx = rect.width / 2;
+          const cy = rect.height / 2;
+          const rotateY = ((x - cx) / cx) * maxDeg;
+          const rotateX = -((y - cy) / cy) * maxDeg;
+
+          element.style.transform = `rotateX(${rotateX.toFixed(2)}deg) rotateY(${rotateY.toFixed(2)}deg) translateZ(6px)`;
+          element.style.setProperty('--glare-x', ((x / rect.width) * 100).toFixed(1) + '%');
+          element.style.setProperty('--glare-y', ((y / rect.height) * 100).toFixed(1) + '%');
+        });
+
+        element.addEventListener('mouseleave', function () {
+          element.style.transform = 'rotateX(0deg) rotateY(0deg) translateZ(0px)';
+        });
+      }
+
+      attachTiltEffect(document.getElementById('profile-tilt-card'), 9);
+      document.querySelectorAll('.ct-card').forEach((card) => attachTiltEffect(card, 7));
+
+      /* =====================================================================
+         6. MORPHING TAB SWITCHER (SLIDING PILL + SVG SHAPE MORPH)
+         ===================================================================== */
+      const tabBar = document.getElementById('morph-tab-bar');
+      const tabIndicator = document.getElementById('morph-tab-indicator');
+      const tabButtons = document.querySelectorAll('.morph-tab-btn');
+      const tabPanels = document.querySelectorAll('.morph-panel');
+      const tabBgMorphPath = document.getElementById('tab-bg-morph-path');
+
+      const tabBlobPaths = {
+        'tab-model':
+          'M44.7,-64.2C57.6,-55.4,67.6,-42.1,73.1,-27.2C78.7,-12.2,79.9,4.4,74.8,19.1C69.7,33.7,58.4,46.4,44.8,56.5C31.2,66.6,15.6,74.1,-0.9,75.4C-17.4,76.6,-34.8,71.6,-48.6,61.6C-62.4,51.6,-72.6,36.6,-76.8,20.2C-81,3.8,-79.3,-13.9,-71.3,-28.9C-63.3,-43.9,-49.1,-56.1,-34.2,-64.2C-19.3,-72.3,-3.8,-76.3,11.1,-73.7C26,-71.1,31.8,-73,44.7,-64.2Z',
+        'tab-platform':
+          'M55.2,-47.8C69.4,-34.8,77.2,-12.1,74.3,9.2C71.5,30.5,58,50.4,39.7,61.2C21.4,72,-1.6,73.8,-22.4,66.4C-43.2,59,-61.7,42.5,-69.8,21.6C-77.9,0.7,-75.6,-24.6,-62.6,-40.3C-49.6,-56,-25.8,-62.1,-2.7,-60C20.5,-57.9,41,-60.8,55.2,-47.8Z',
+        'tab-alur':
+          'M37.5,-59.8C50.4,-51.2,63.9,-42.9,71.5,-30.1C79.1,-17.2,80.9,0.1,75.4,15.2C69.9,30.3,57.2,43.1,43.1,53.4C29,63.7,13.5,71.4,-3.1,75.5C-19.7,79.6,-37.4,80,-50.6,71.1C-63.8,62.2,-72.5,43.9,-75.8,25.4C-79.1,6.9,-77,-11.9,-68.8,-27.4C-60.6,-42.8,-46.4,-55,-31.4,-62.5C-16.4,-70,-0.6,-72.8,13.4,-69.8C27.4,-66.8,24.6,-68.4,37.5,-59.8Z',
+      };
+
+      function updateTabIndicator(activeBtn) {
+        if (!tabIndicator || !tabBar || !activeBtn) return;
+        const barRect = tabBar.getBoundingClientRect();
+        const btnRect = activeBtn.getBoundingClientRect();
+        tabIndicator.style.width = btnRect.width + 'px';
+        tabIndicator.style.transform = `translateX(${btnRect.left - barRect.left - 6}px)`;
+      }
+
+      tabButtons.forEach((btn) => {
+        btn.addEventListener('click', function () {
+          const targetId = btn.dataset.tab;
+          tabButtons.forEach((b) => {
+            const selected = b === btn;
+            b.setAttribute('aria-selected', String(selected));
+            b.classList.toggle('text-white', selected);
+            b.classList.toggle('text-slate-300', !selected);
+            b.classList.toggle('bg-cyan-500/20', selected && window.innerWidth < 640);
+          });
+
+          tabPanels.forEach((panel) => {
+            panel.classList.toggle('active', panel.id === targetId);
+          });
+
+          if (tabBgMorphPath && tabBlobPaths[targetId]) {
+            tabBgMorphPath.setAttribute('d', tabBlobPaths[targetId]);
+          }
+
+          updateTabIndicator(btn);
+        });
+      });
+
+      window.addEventListener('resize', () => {
+        const activeBtn = document.querySelector('.morph-tab-btn[aria-selected="true"]');
+        if (activeBtn) updateTabIndicator(activeBtn);
+      });
+
+      /* =====================================================================
+         7. 4 PILLARS INTERACTIVE MORPH MODAL
+         ===================================================================== */
+      const pillarDetails = {
+        dekomposisi: {
+          badge: 'PILAR 01 • DECOMPOSITION',
+          title: 'Dekomposisi',
+          subtitle: 'Decomposition',
+          desc: 'Kemampuan menguraikan sebuah permasalahan besar dan kompleks menjadi beberapa sub-masalah kecil yang lebih sederhana sehingga mudah dipahami, dirancang, dan dikerjakan satu per satu.',
+          example:
+            'Saat membangun halaman web atau aplikasi mini di app.bsd.education, murid memecah proyek menjadi bagian struktur tampilan (HTML), gaya visual (CSS), serta interaksi logika (JavaScript).',
+        },
+        pola: {
+          badge: 'PILAR 02 • PATTERN RECOGNITION',
+          title: 'Pengenalan Pola',
+          subtitle: 'Pattern Recognition',
+          desc: 'Kemampuan mengamati dan menemukan kesamaan, keteraturan, atau struktur yang berulang di antara bagian-bagian masalah sehingga solusi dapat dibuat lebih ringkas dan efisien.',
+          example:
+            'Murid mengenali komponen berulang seperti kartu materi, daftar soal, atau perulangan animasi, lalu menggunakan loop dan fungsi yang dapat dipakai ulang.',
+        },
+        abstraksi: {
+          badge: 'PILAR 03 • ABSTRACTION',
+          title: 'Abstraksi',
+          subtitle: 'Abstraction',
+          desc: 'Kemampuan menyaring detail yang kurang relevan dan hanya memusatkan perhatian pada variabel, aturan, serta informasi penting yang membentuk inti model solusi.',
+          example:
+            'Murid merancang representasi data utama (misalnya skor, status tombol, atau input pengguna) tanpa membebani kode dengan detail yang tidak berpengaruh pada logika inti.',
+        },
+        algoritma: {
+          badge: 'PILAR 04 • ALGORITHMIC THINKING',
+          title: 'Berpikir Algoritmik',
+          subtitle: 'Algorithmic Thinking',
+          desc: 'Kemampuan merumuskan urutan langkah instruksi yang jelas, sistematis, dan teruji agar komputer atau manusia dapat menyelesaikan masalah secara konsisten.',
+          example:
+            'Murid menyusun alur percabangan (if/else), urutan eksekusi, serta pengujian kode secara terstruktur agar proyek digital berjalan sesuai rancangan.',
+        },
+      };
+
+      const modalBackdrop = document.getElementById('pillar-modal');
+      const closeModalBtn = document.getElementById('close-modal-btn');
+
+      function openPillarModal(key) {
+        const data = pillarDetails[key];
+        if (!data || !modalBackdrop) return;
+        document.getElementById('modal-badge').textContent = data.badge;
+        document.getElementById('modal-title').textContent = data.title;
+        document.getElementById('modal-subtitle').textContent = data.subtitle;
+        document.getElementById('modal-desc').textContent = data.desc;
+        document.getElementById('modal-example').textContent = data.example;
+        modalBackdrop.classList.add('open');
+      }
+
+      function closePillarModal() {
+        if (modalBackdrop) modalBackdrop.classList.remove('open');
+      }
+
+      document.querySelectorAll('.ct-card[data-pillar]').forEach((card) => {
+        card.addEventListener('click', () => openPillarModal(card.dataset.pillar));
+        card.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            openPillarModal(card.dataset.pillar);
+          }
+        });
+      });
+
+      if (closeModalBtn) closeModalBtn.addEventListener('click', closePillarModal);
+      if (modalBackdrop) {
+        modalBackdrop.addEventListener('click', (e) => {
+          if (e.target === modalBackdrop) closePillarModal();
+        });
+      }
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') closePillarModal();
+      });
+
+      /* =====================================================================
+         8. INTERACTIVE MINI DEMO — REAL-TIME INTERPOLATED SVG MORPH VISUALIZER
+         ===================================================================== */
+      const vizPathEl = document.getElementById('logic-morph-path');
+      const vizGradStart = document.getElementById('viz-grad-start');
+      const vizGradEnd = document.getElementById('viz-grad-end');
+      const vizCaption = document.getElementById('viz-shape-caption');
+      const vizFilename = document.getElementById('viz-filename');
+      const vizCodeOutput = document.getElementById('viz-code-output');
+      const vizExplanation = document.getElementById('viz-explanation');
+
+      function buildRadialPoints(radii, angleOffset = -Math.PI / 2) {
+        const pts = [];
+        const cx = 120;
+        const cy = 120;
+        const count = radii.length;
+        for (let i = 0; i < count; i++) {
+          const a = angleOffset + (i / count) * Math.PI * 2;
+          pts.push([cx + Math.cos(a) * radii[i], cy + Math.sin(a) * radii[i]]);
+        }
+        return pts;
+      }
+
+      function pointsToSmoothPath(pts) {
+        const n = pts.length;
+        let d = '';
+        for (let i = 0; i < n; i++) {
+          const p0 = pts[(i - 1 + n) % n];
+          const p1 = pts[i];
+          const p2 = pts[(i + 1) % n];
+          const p3 = pts[(i + 2) % n];
+
+          if (i === 0) {
+            d += `M ${p1[0].toFixed(1)} ${p1[1].toFixed(1)} `;
+          }
+          const cp1x = p1[0] + (p2[0] - p0[0]) / 6;
+          const cp1y = p1[1] + (p2[1] - p0[1]) / 6;
+          const cp2x = p2[0] - (p3[0] - p1[0]) / 6;
+          const cp2y = p2[1] - (p3[1] - p1[1]) / 6;
+          d += `C ${cp1x.toFixed(1)} ${cp1y.toFixed(1)}, ${cp2x.toFixed(1)} ${cp2y.toFixed(1)}, ${p2[0].toFixed(1)} ${p2[1].toFixed(1)} `;
+        }
+        return d + 'Z';
+      }
+
+      const vizStates = {
+        dekomposisi: {
+          points: buildRadialPoints([82, 54, 82, 54, 82, 54, 82, 54]),
+          gradStart: '#00e5ff',
+          gradEnd: '#3b82f6',
+          caption: 'MODUS: DEKOMPOSISI // PEMECAHAN MODUL',
+          filename: 'dekomposisi.pseudo',
+          code: `PROYEK "Kuis Interaktif SMA":
+  ├── Modul_1: Tampilan_Antarmuka()
+  ├── Modul_2: Daftar_Pertanyaan()
+  ├── Modul_3: Cek_Jawaban_Pengguna()
+  └── Modul_4: Hitung_Skor_Akhir()`,
+          explanation:
+            'Bentuk terpecah menjadi 4 puncak terpisah yang melambangkan pembagian satu proyek besar menjadi modul-modul kecil yang mudah dibangun di app.bsd.education.',
+        },
+        pola: {
+          points: buildRadialPoints([78, 78, 78, 78, 78, 78, 78, 78]),
+          gradStart: '#3b82f6',
+          gradEnd: '#8b5cf6',
+          caption: 'MODUS: PENGENALAN POLA // STRUKTUR BERULANG',
+          filename: 'pengenalan_pola.pseudo',
+          code: `UNTUK setiap soal DALAM daftar_soal:
+  tampilkan_kartu(soal.teks)
+  tampilkan_opsi(soal.pilihan)
+  jika_diklik -> validasi(soal.kunci)
+AKHIR UNTUK`,
+          explanation:
+            'Bentuk berubah menjadi lingkaran harmonis simetris yang mencerminkan konsistensi pola berulang sehingga logika cukup ditulis sekali dalam perulangan.',
+        },
+        abstraksi: {
+          points: buildRadialPoints([88, 62, 74, 62, 88, 62, 74, 62]),
+          gradStart: '#8b5cf6',
+          gradEnd: '#ec4899',
+          caption: 'MODUS: ABSTRAKSI // FOKUS INTI MODEL',
+          filename: 'abstraksi.pseudo',
+          code: `MODEL Murid:
+  nama     : Teks
+  skor     : Angka
+  progres  : Persentase
+// Detail visual diabaikan dari logika inti`,
+          explanation:
+            'Bentuk mengerucut ke sumbu inti yang menonjolkan penyaringan informasi esensial agar solusi pemrograman tetap bersih dan terfokus.',
+        },
+        algoritma: {
+          points: buildRadialPoints([90, 44, 72, 90, 44, 72, 90, 56]),
+          gradStart: '#10b981',
+          gradEnd: '#00e5ff',
+          caption: 'MODUS: ALGORITMA // ALUR EKSEKUSI TERURUT',
+          filename: 'algoritma.pseudo',
+          code: `MULAI
+  1. Baca input_jawaban
+  2. JIKA input_jawaban == kunci MAKA
+       skor = skor + 10
+     SELAIN ITU
+       tampilkan_umpan_balik()
+  3. Lanjut ke soal berikutnya
+SELESAI`,
+          explanation:
+            'Bentuk dinamis terarah merepresentasikan urutan langkah logis, percabangan keputusan, dan eksekusi sistematis hingga solusi tercapai.',
+        },
+      };
+
+      let currentVizPoints = vizStates.dekomposisi.points.map((p) => [...p]);
+      let vizAnimFrame = null;
+
+      function morphToVizState(key) {
+        const target = vizStates[key];
+        if (!target || !vizPathEl) return;
+
+        document.querySelectorAll('.viz-btn').forEach((btn) => {
+          const active = btn.dataset.viz === key;
+          btn.className = active
+            ? 'viz-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-cyan-400 text-slate-950 shadow-lg shadow-cyan-500/25 transition cursor-pointer'
+            : 'viz-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-slate-900/70 text-slate-300 border border-slate-700 hover:border-cyan-400/50 hover:text-white transition cursor-pointer';
+        });
+
+        if (vizGradStart) vizGradStart.setAttribute('stop-color', target.gradStart);
+        if (vizGradEnd) vizGradEnd.setAttribute('stop-color', target.gradEnd);
+        if (vizCaption) vizCaption.textContent = target.caption;
+        if (vizFilename) vizFilename.textContent = target.filename;
+        if (vizCodeOutput) vizCodeOutput.textContent = target.code;
+        if (vizExplanation) vizExplanation.textContent = target.explanation;
+
+        if (vizAnimFrame) cancelAnimationFrame(vizAnimFrame);
+
+        const startPoints = currentVizPoints.map((p) => [...p]);
+        const endPoints = target.points;
+        const duration = isCalmMode ? 120 : 580;
+        const startTime = performance.now();
+
+        function step(now) {
+          const rawT = Math.min((now - startTime) / duration, 1);
+          const t = 1 - Math.pow(1 - rawT, 3);
+          const interpolated = startPoints.map((pt, idx) => [
+            pt[0] + (endPoints[idx][0] - pt[0]) * t,
+            pt[1] + (endPoints[idx][1] - pt[1]) * t,
+          ]);
+          currentVizPoints = interpolated;
+          vizPathEl.setAttribute('d', pointsToSmoothPath(interpolated));
+
+          if (rawT < 1) {
+            vizAnimFrame = requestAnimationFrame(step);
+          }
+        }
+        vizAnimFrame = requestAnimationFrame(step);
+      }
+
+      document.querySelectorAll('.viz-btn').forEach((btn) => {
+        btn.addEventListener('click', () => morphToVizState(btn.dataset.viz));
+      });
+
+      /* =====================================================================
+         9. MOBILE NAVIGATION & SCROLL REVEAL OBSERVER
+         ===================================================================== */
+      const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+      const mobileMenu = document.getElementById('mobile-menu');
+      if (mobileMenuBtn && mobileMenu) {
+        mobileMenuBtn.addEventListener('click', () => {
+          mobileMenu.classList.toggle('hidden');
+        });
+        document.querySelectorAll('.mobile-nav-link').forEach((link) => {
+          link.addEventListener('click', () => mobileMenu.classList.add('hidden'));
+        });
+      }
+
+      const revealObserver = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              entry.target.classList.add('is-visible');
+            }
+          });
+        },
+        { threshold: 0.04 }
+      );
+      document.querySelectorAll('.reveal-on-scroll').forEach((el) => revealObserver.observe(el));
+
+      /* =====================================================================
+         10. FULL-VIEWPORT INTERACTIVE THREE.JS 3D BACKGROUND
+         ===================================================================== */
+      let threeState = {
+        renderer: null,
+        scene: null,
+        camera: null,
+        icoMesh: null,
+        icoWire: null,
+        icoBasePos: null,
+        torusKnot: null,
+        neuralGroup: null,
+        floatingShapes: [],
+        mouseX: 0,
+        mouseY: 0,
+        targetMouseX: 0,
+        targetMouseY: 0,
+        scrollProgress: 0,
+        clock: null,
+      };
+
+      function initThreeBackground() {
+        const canvas = document.getElementById('bg-3d');
+        if (!canvas || typeof window.THREE === 'undefined') return;
+
+        try {
+          const scene = new THREE.Scene();
+          const camera = new THREE.PerspectiveCamera(
+            55,
+            window.innerWidth / window.innerHeight,
+            0.1,
+            120
+          );
+          camera.position.set(0, 0, 20);
+
+          const renderer = new THREE.WebGLRenderer({
+            canvas: canvas,
+            alpha: true,
+            antialias: true,
+            powerPreference: 'high-performance',
+          });
+          renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+          renderer.setSize(window.innerWidth, window.innerHeight);
+
+          const ambientLight = new THREE.AmbientLight(0x88aaff, 0.7);
+          scene.add(ambientLight);
+
+          const cyanLight = new THREE.PointLight(0x00e5ff, 2.2, 60);
+          cyanLight.position.set(12, 10, 14);
+          scene.add(cyanLight);
+
+          const violetLight = new THREE.PointLight(0x8b5cf6, 2.0, 60);
+          violetLight.position.set(-14, -8, 12);
+          scene.add(violetLight);
+
+          const emeraldLight = new THREE.PointLight(0x10b981, 1.4, 50);
+          emeraldLight.position.set(0, 14, -8);
+          scene.add(emeraldLight);
+
+          // Main Morphing 3D Icosahedron (Real-time Sinusoidal Vertex Displacement)
+          const icoGeo = new THREE.IcosahedronGeometry(4.3, 3);
+          const posAttr = icoGeo.attributes.position;
+          const basePositions = new Float32Array(posAttr.array.length);
+          basePositions.set(posAttr.array);
+
+          const icoMat = new THREE.MeshPhongMaterial({
+            color: 0x0b1d4d,
+            emissive: 0x0b254f,
+            specular: 0x00e5ff,
+            shininess: 85,
+            transparent: true,
+            opacity: 0.24,
+            flatShading: true,
+          });
+          const icoMesh = new THREE.Mesh(icoGeo, icoMat);
+          icoMesh.position.set(5.5, 0.4, -4);
+          scene.add(icoMesh);
+
+          const icoWireMat = new THREE.MeshBasicMaterial({
+            color: 0x00e5ff,
+            wireframe: true,
+            transparent: true,
+            opacity: 0.22,
+          });
+          const icoWire = new THREE.Mesh(icoGeo, icoWireMat);
+          icoMesh.add(icoWire);
+
+          // Secondary Orbiting Morph-Style TorusKnot Wireframe
+          const torusGeo = new THREE.TorusKnotGeometry(6.4, 0.32, 120, 14, 2, 3);
+          const torusMat = new THREE.MeshBasicMaterial({
+            color: 0x8b5cf6,
+            wireframe: true,
+            transparent: true,
+            opacity: 0.16,
+          });
+          const torusKnot = new THREE.Mesh(torusGeo, torusMat);
+          torusKnot.position.set(-6.5, -1.2, -9);
+          scene.add(torusKnot);
+
+          // 3D Neural / Logic Graph (Glowing Nodes + Connecting Lines)
+          const neuralGroup = new THREE.Group();
+          const nodeCount = 68;
+          const nodeCoords = [];
+          const nodePositions = new Float32Array(nodeCount * 3);
+          const nodeColors = new Float32Array(nodeCount * 3);
+          const palette = [
+            new THREE.Color(0x00e5ff),
+            new THREE.Color(0x3b82f6),
+            new THREE.Color(0x8b5cf6),
+            new THREE.Color(0x10b981),
+          ];
+
+          for (let i = 0; i < nodeCount; i++) {
+            const x = (Math.random() - 0.5) * 38;
+            const y = (Math.random() - 0.5) * 26;
+            const z = (Math.random() - 0.5) * 18 - 4;
+            nodeCoords.push(new THREE.Vector3(x, y, z));
+            nodePositions[i * 3] = x;
+            nodePositions[i * 3 + 1] = y;
+            nodePositions[i * 3 + 2] = z;
+
+            const col = palette[i % palette.length];
+            nodeColors[i * 3] = col.r;
+            nodeColors[i * 3 + 1] = col.g;
+            nodeColors[i * 3 + 2] = col.b;
+          }
+
+          const pointsGeo = new THREE.BufferGeometry();
+          pointsGeo.setAttribute('position', new THREE.BufferAttribute(nodePositions, 3));
+          pointsGeo.setAttribute('color', new THREE.BufferAttribute(nodeColors, 3));
+          const pointsMat = new THREE.PointsMaterial({
+            size: 0.24,
+            vertexColors: true,
+            transparent: true,
+            opacity: 0.85,
+          });
+          neuralGroup.add(new THREE.Points(pointsGeo, pointsMat));
+
+          const lineVerts = [];
+          for (let i = 0; i < nodeCount; i++) {
+            for (let j = i + 1; j < nodeCount; j++) {
+              const dist = nodeCoords[i].distanceTo(nodeCoords[j]);
+              if (dist < 6.4) {
+                lineVerts.push(
+                  nodeCoords[i].x, nodeCoords[i].y, nodeCoords[i].z,
+                  nodeCoords[j].x, nodeCoords[j].y, nodeCoords[j].z
+                );
+              }
+            }
+          }
+          const linesGeo = new THREE.BufferGeometry();
+          linesGeo.setAttribute('position', new THREE.Float32BufferAttribute(lineVerts, 3));
+          const linesMat = new THREE.LineBasicMaterial({
+            color: 0x38bdf8,
+            transparent: true,
+            opacity: 0.14,
+          });
+          neuralGroup.add(new THREE.LineSegments(linesGeo, linesMat));
+          scene.add(neuralGroup);
+
+          // Floating Wireframe Cubes & Geometric Prisms at Varying Parallax Depths
+          const floatingShapes = [];
+          const shapeGeometries = [
+            new THREE.BoxGeometry(1.15, 1.15, 1.15),
+            new THREE.OctahedronGeometry(0.85, 0),
+            new THREE.TetrahedronGeometry(0.95, 0),
+          ];
+          const shapeColors = [0x00e5ff, 0x3b82f6, 0x8b5cf6, 0x10b981, 0xec4899];
+
+          for (let i = 0; i < 16; i++) {
+            const geo = shapeGeometries[i % shapeGeometries.length];
+            const mat = new THREE.MeshBasicMaterial({
+              color: shapeColors[i % shapeColors.length],
+              wireframe: true,
+              transparent: true,
+              opacity: 0.28,
+            });
+            const mesh = new THREE.Mesh(geo, mat);
+            mesh.position.set(
+              (Math.random() - 0.5) * 32,
+              (Math.random() - 0.5) * 20,
+              (Math.random() - 0.5) * 14 - 3
+            );
+            mesh.userData = {
+              baseY: mesh.position.y,
+              speed: 0.35 + Math.random() * 0.65,
+              rotX: (Math.random() - 0.5) * 0.012,
+              rotY: (Math.random() - 0.5) * 0.015,
+              phase: Math.random() * Math.PI * 2,
+            };
+            scene.add(mesh);
+            floatingShapes.push(mesh);
+          }
+
+          threeState = {
+            renderer,
+            scene,
+            camera,
+            icoMesh,
+            icoWire,
+            icoBasePos: basePositions,
+            torusKnot,
+            neuralGroup,
+            floatingShapes,
+            mouseX: 0,
+            mouseY: 0,
+            targetMouseX: 0,
+            targetMouseY: 0,
+            scrollProgress: 0,
+            clock: new THREE.Clock(),
+          };
+
+          window.addEventListener('mousemove', (e) => {
+            threeState.targetMouseX = (e.clientX / window.innerWidth - 0.5) * 2;
+            threeState.targetMouseY = -(e.clientY / window.innerHeight - 0.5) * 2;
+          });
+
+          window.addEventListener(
+            'scroll',
+            () => {
+              const maxScroll = Math.max(document.body.scrollHeight - window.innerHeight, 1);
+              threeState.scrollProgress = window.scrollY / maxScroll;
+            },
+            { passive: true }
+          );
+
+          window.addEventListener('resize', () => {
+            if (!threeState.renderer || !threeState.camera) return;
+            threeState.camera.aspect = window.innerWidth / window.innerHeight;
+            threeState.camera.updateProjectionMatrix();
+            threeState.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+            threeState.renderer.setSize(window.innerWidth, window.innerHeight);
+          });
+        } catch (err) {
+          // Graceful degradation: ambient CSS aurora background remains active
+        }
+      }
+
+      function animateThree() {
+        requestAnimationFrame(animateThree);
+        if (!threeState.renderer || !threeState.scene || !threeState.camera) return;
+
+        const speedFactor = isCalmMode ? 0.16 : 1.0;
+        const elapsed = threeState.clock.getElapsedTime() * speedFactor;
+
+        threeState.mouseX += (threeState.targetMouseX - threeState.mouseX) * 0.05;
+        threeState.mouseY += (threeState.targetMouseY - threeState.mouseY) * 0.05;
+
+        threeState.camera.position.x = threeState.mouseX * 1.8;
+        threeState.camera.position.y = threeState.mouseY * 1.3 - threeState.scrollProgress * 3.2;
+        threeState.camera.rotation.z = threeState.scrollProgress * 0.12;
+        threeState.camera.lookAt(0, -threeState.scrollProgress * 2.2, -3);
+
+        if (threeState.icoMesh && threeState.icoBasePos) {
+          const geo = threeState.icoMesh.geometry;
+          const pos = geo.attributes.position;
+          const base = threeState.icoBasePos;
+          const amp = isCalmMode ? 0.12 : 0.42;
+
+          for (let i = 0; i < pos.count; i++) {
+            const ix = i * 3;
+            const bx = base[ix];
+            const by = base[ix + 1];
+            const bz = base[ix + 2];
+            const wave =
+              Math.sin(bx * 0.85 + elapsed * 1.35) *
+              Math.cos(by * 0.85 + elapsed * 1.1) *
+              Math.sin(bz * 0.7 + elapsed * 0.95);
+            const scale = 1 + wave * amp * 0.28;
+            pos.array[ix] = bx * scale;
+            pos.array[ix + 1] = by * scale;
+            pos.array[ix + 2] = bz * scale;
+          }
+          pos.needsUpdate = true;
+
+          threeState.icoMesh.rotation.y = elapsed * 0.22 + threeState.scrollProgress * 1.4;
+          threeState.icoMesh.rotation.x = elapsed * 0.14;
+        }
+
+        if (threeState.torusKnot) {
+          threeState.torusKnot.rotation.x = elapsed * 0.12 - threeState.scrollProgress * 0.9;
+          threeState.torusKnot.rotation.y = elapsed * 0.16;
+        }
+
+        if (threeState.neuralGroup) {
+          threeState.neuralGroup.rotation.y = elapsed * 0.035 + threeState.mouseX * 0.08;
+          threeState.neuralGroup.rotation.x = threeState.mouseY * 0.05;
+        }
+
+        threeState.floatingShapes.forEach((mesh) => {
+          const ud = mesh.userData;
+          mesh.rotation.x += ud.rotX * speedFactor;
+          mesh.rotation.y += ud.rotY * speedFactor;
+          mesh.position.y = ud.baseY + Math.sin(elapsed * ud.speed + ud.phase) * 0.75;
+        });
+
+        threeState.renderer.render(threeState.scene, threeState.camera);
+      }
+
+      /* =====================================================================
+         11. ANIMATION INTENSITY TOGGLE (Intens / Kalem)
+         ===================================================================== */
+      const toggleMotionBtn = document.getElementById('toggle-motion-btn');
+      const motionDot = document.getElementById('motion-dot');
+      const motionLabel = document.getElementById('motion-label');
+
+      function applyMotionModeUI() {
+        document.body.classList.toggle('calm-mode', isCalmMode);
+        if (toggleMotionBtn) toggleMotionBtn.setAttribute('aria-pressed', String(isCalmMode));
+        if (motionDot) {
+          motionDot.className = isCalmMode
+            ? 'w-2 h-2 rounded-full bg-amber-400 shadow-[0_0_8px_#fbbf24]'
+            : 'w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]';
+        }
+        if (motionLabel) {
+          motionLabel.textContent = isCalmMode ? '3D: Kalem' : '3D: Intens';
+        }
+      }
+
+      if (toggleMotionBtn) {
+        toggleMotionBtn.addEventListener('click', () => {
+          isCalmMode = !isCalmMode;
+          applyMotionModeUI();
+          showToast(
+            isCalmMode
+              ? 'Mode animasi Kalem / hemat performa diaktifkan.'
+              : 'Mode animasi 3D Intens diaktifkan.'
+          );
+        });
+      }
+
+      /* =====================================================================
+         12. INITIALIZE EVERYTHING ON WINDOW LOAD
+         ===================================================================== */
+      window.onload = function () {
+        applyMotionModeUI();
+        if (
+          window.__PHOTO_NEEDS_FALLBACK__ ||
+          (profilePhotoEl && profilePhotoEl.complete && profilePhotoEl.naturalWidth === 0)
+        ) {
+          if (typeof window.showPhotoFallbackUI === 'function') {
+            window.showPhotoFallbackUI();
+          }
+        }
+        if (window.__SPRINTA_QR__ && typeof window.__SPRINTA_QR__.ensure === 'function') {
+          window.__SPRINTA_QR__.ensure();
+        }
+        morphToVizState('dekomposisi');
+
+        const firstTab = document.querySelector('.morph-tab-btn[aria-selected="true"]');
+        if (firstTab) updateTabIndicator(firstTab);
+
+        initThreeBackground();
+        animateThree();
+      };
+    })();
+  </script>
+</body>
+</html>
